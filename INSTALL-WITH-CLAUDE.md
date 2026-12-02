@@ -16,7 +16,7 @@ The same sentence updates an older version. Claude explains what it will do and 
 
 ## Instructions for Claude
 
-The user asked you to install or update claude-orchestrator version 2, a set of Claude Code skills and helper agents:
+The user asked you to install or update claude-orchestrator version 3, a set of Claude Code skills and helper agents:
 
 - five slash commands: `/a`, `/o`, `/op`, `/o1` and `/s`;
 - four effort steps that `/a` calls: `a-medium`, `a-high`, `a-xhigh` and `a-max`;
@@ -42,7 +42,7 @@ From the package folder, run `sh install-check.sh . "<the Claude folder's full p
 
 - **NEW:** no file there yet.
 - **UP-TO-DATE:** the same as the package file.
-- **OLDER:** version 1 of that file, unchanged (by `versions/1.sha256`), or a file that differs only in its line endings.
+- **OLDER:** version 1 or 2 of that file, unchanged (by `versions/1.sha256` and `versions/2.sha256`; the line says which), or a file that differs only in its line endings.
 - **CHANGED:** anything else: the user changed it, or it belongs to something else with the same name.
 - **LINK:** a symbolic link, or not a plain file.
 
@@ -50,7 +50,7 @@ It also prints `PROFILE` (the user's own `skills/o/profile.md`, with its checksu
 
 - If it prints `STOP:`, stop and tell the user its reason.
 - **Links:** if it stops at LINK lines, show them to the user (each folder link names where it points) and explain that files copied there land in that place. Only if the user says to go ahead through them, run the check again as `sh install-check.sh --allow-links . "<the Claude folder's full path>"` and go on; the folders the links point to then count as part of the Claude folder. Never copy onto a file that is still listed as LINK.
-- The four groups must add up to 17 package files.
+- The five groups must add up to 17 package files.
 - For each CHANGED file, show the user the difference: `diff "<the Claude folder>/<file>" "<package>/<file>"` (a difference is the expected result here, not a failure).
 - `result: already up to date` means there is nothing to copy: say so and go to step 7.
 - If the user keeps their own `skills/o/SKILL.md`, the package's `/op` and `/o1` will follow it instead, because they read `../o/SKILL.md`: tell the user, and suggest replacing it or not installing.
@@ -60,7 +60,7 @@ It also prints `PROFILE` (the user's own `skills/o/profile.md`, with its checksu
 
 Tell the user, in a few short lines:
 - whether this is a new install, an update, or the rest of an unfinished install (the `result:` line), and of what (the five commands, the four steps, the six helpers);
-- the groups, with the file names in each, and for CHANGED the differences; for OLDER, that `CHANGELOG.md` lists what changed since version 1, and that you can show the differences if they want;
+- the groups, with the file names in each, and for CHANGED the differences; for OLDER, that `CHANGELOG.md` lists what changed since their version (each OLDER line says version 1 or 2, or that only line endings differ), and that you can show the differences if they want;
 - that every file to be replaced is backed up first, into a new folder in the Claude folder's `backups/`;
 - that `profile.md` and the OTHER files are kept as they are, and that no `profile.md` is created;
 - that nothing is downloaded, and `settings.json` changes only if they choose to in step 7.

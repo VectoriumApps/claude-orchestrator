@@ -1,6 +1,6 @@
 # claude-orchestrator
 
-Slash commands for [Claude Code](https://claude.com/claude-code) that decide who should do a piece of work: your chat on its own, or your chat plus a helper on the model that suits a part of it. The results you will rely on are checked before you get them. Version 2 (see `CHANGELOG.md`).
+Slash commands for [Claude Code](https://claude.com/claude-code) that decide who should do a piece of work: your chat on its own, or your chat plus a helper on the model that suits a part of it. The results you will rely on are checked before you get them. Version 3 (see `CHANGELOG.md`).
 
 | Command | What it does | Use it for |
 |---|---|---|
@@ -17,6 +17,15 @@ Every answer from `/a`, `/o`, `/op` and `/o1` ends with a routing line that show
 The commands run only when you type them. Claude never starts them on its own.
 
 **Free to use, change and share,** under the MIT licence.
+
+## Start here
+
+New to these commands? Install them (see "Install or update" below), then start with the two simplest. Both work on any model:
+
+1. `/a <task>` for everyday work. Your chat does the task alone and picks its own effort, so it costs only a little more than a plain chat.
+2. `/s` to catch up: a short summary of the chat so far. It changes nothing.
+
+Move to `/o` for work you will rely on, such as code or a document, when you want a second model to check it. Keep `/op` and `/o1` for times when a wrong answer would be costly: they use several models and cost more.
 
 ## Before you use it
 
@@ -127,5 +136,6 @@ Windows, in PowerShell:
 - `agents/`: the six helpers.
 - `INSTALL-WITH-CLAUDE.md`: install and update steps written for Claude to follow.
 - `install-check.sh`: the read-only check the easy install runs.
-- `MANIFEST.sha256`: a checksum for every other file. It shows that a download is complete and unchanged since it was made, not who made it: download only from this repository's page. `versions/1.sha256`: the checksums of version 1's installed files, so an update can tell an unchanged old file from one you changed.
+- `MANIFEST.sha256`: a checksum for every other file. It shows that a download is complete and unchanged since it was made, not who made it: download only from this repository's page. `versions/1.sha256` and `versions/2.sha256`: the checksums of the installed files of versions 1 and 2, so an update can tell an unchanged old file from one you changed.
+- `diagrams/`: four pictures of how the commands work, for reference (not installed; see its `README.md`).
 - `CHANGELOG.md`, `VERSION`, `LICENSE`, and `.gitattributes` (keeps line endings unchanged in a clone) and `.gitignore`.

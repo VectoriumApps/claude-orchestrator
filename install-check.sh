@@ -7,8 +7,9 @@
 #
 # It checks the package against MANIFEST.sha256, then sorts each of the 17 package files by what the Claude folder
 # holds at the same path: LINK (a symbolic link, or not a plain file), NEW (nothing there), and for a file that is
-# there, the first that fits of UP-TO-DATE (the same as the package file), OLDER (the same as version 1, by
-# versions/1.sha256, or either one with only its line endings changed) and CHANGED (anything else). It also lists
+# there, the first that fits of UP-TO-DATE (the same as the package file), OLDER (the same as version 1 or 2, by
+# versions/1.sha256 and versions/2.sha256, or any of these with only its line endings changed) and CHANGED (anything
+# else). It also lists
 # profile.md, the other files in the nine skill folders (an install keeps them), and commands in the Claude
 # folder's commands/ that have the same names as these skills (CLASH).
 # Exit 0: the check is complete; differences are normal and listed. Exit 1: stop; the reason is printed.
@@ -40,11 +41,11 @@ while read -r h f; do
     if [ ! -f "$P/$f" ] || [ "$(hash "$P/$f")" != "$h" ]; then say "BAD $f"; bad=$((bad + 1)); fi
 done < "$P/MANIFEST.sha256"
 [ "$bad" -eq 0 ] || stop "$bad package file(s) missing or different from MANIFEST.sha256: the download is incomplete or was changed"
-[ "$(cat "$P/VERSION" 2>/dev/null)" = "2" ] || stop "VERSION does not hold 2"
+[ "$(cat "$P/VERSION" 2>/dev/null)" = "3" ] || stop "VERSION does not hold 3"
 pkg=$(awk '{print $2}' "$P/MANIFEST.sha256" | grep -E '^(skills|agents)/')
 total=$(printf '%s\n' "$pkg" | grep -c .)
 [ "$total" -eq 17 ] || stop "expected 17 package files, found $total"
-say "package: OK, version 2, 17 package files"
+say "package: OK, version 3, 17 package files"
 
 # 2. the Claude folder
 say "Claude folder: $C"
@@ -56,6 +57,7 @@ done
 for f in $pkg; do
     t="$C/$f"
     v1=$(awk -v f="$f" '$2 == f {print $1}' "$P/versions/1.sha256")
+    v2=$(awk -v f="$f" '$2 == f {print $1}' "$P/versions/2.sha256")
     if { [ -L "$t" ] && { [ "$LINKS_OK" -eq 0 ] || [ ! -f "$t" ]; }; } || { [ -e "$t" ] && [ ! -f "$t" ]; }; then
         say "LINK $f (a symbolic link, or not a plain file)"; link=$((link + 1)); continue
     fi
@@ -66,11 +68,13 @@ for f in $pkg; do
         ht=$(hash "$t"); hp=$(hash "$P/$f")
         if [ "$ht" = "$hp" ]; then
             say "UP-TO-DATE $f"; up=$((up + 1))
+        elif [ -n "$v2" ] && [ "$ht" = "$v2" ]; then
+            say "OLDER $f (version 2, unchanged)"; old=$((old + 1))
         elif [ -n "$v1" ] && [ "$ht" = "$v1" ]; then
             say "OLDER $f (version 1, unchanged)"; old=$((old + 1))
         else
             hl=$(hash_lf "$t")
-            if [ "$hl" = "$hp" ] || { [ -n "$v1" ] && [ "$hl" = "$v1" ]; }; then
+            if [ "$hl" = "$hp" ] || { [ -n "$v2" ] && [ "$hl" = "$v2" ]; } || { [ -n "$v1" ] && [ "$hl" = "$v1" ]; }; then
                 say "OLDER $f (only its line endings differ)"; old=$((old + 1))
             else
                 say "CHANGED $f"; chg=$((chg + 1))

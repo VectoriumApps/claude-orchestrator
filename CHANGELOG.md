@@ -1,5 +1,17 @@
 # Changelog
 
+## Version 3 (2026-12-02)
+
+To update from version 1 or 2, follow `INSTALL-WITH-CLAUDE.md`: it backs up what it replaces and keeps your `profile.md` and your other files.
+
+- **`/op`: a fact sheet before the first brief.** Above size S, before briefing a helper, the chat writes down the facts that would change the answer: the current situation, what has ended or been ruled out, the user's own premises and goals in their words, and the state of related work. Each line is marked *user said*, *seen in files* or *my inference*. A gap the user could fill in seconds becomes a short question before the work starts, not an "unknown". Every brief, a review's included, carries the whole sheet, minus what /o's rules on personal or confidential data keep from that helper. Why: a brief that left out decisive facts led to confident answers built on the wrong premise.
+- **`/o1`: the same fact sheet**, at every size; both attempts, both reviews and the final writer get it.
+- **`/o`: a helper that stops without a report** is first asked once for its report from what it has, with no more tools, before its part is rerun.
+- **README:** a "Start here" section for new users.
+- **Install and update:** `versions/2.sha256` holds version 2's checksums, so the check sorts an unchanged version 2 file as OLDER, and says which version it is.
+- **`diagrams/`** (added on 2026-12-02, just before this version): four pictures of how the commands work, for reference. They are not installed.
+- **Unchanged:** `/a` and its four effort steps, `/s`, `capacity.sh`, `profile.example.md` and the six helpers.
+
 ## Version 2 (2026-11-14)
 
 The first version on GitHub. To update from version 1, follow `INSTALL-WITH-CLAUDE.md`: it backs up what it replaces and keeps your `profile.md` and your other files.
