@@ -3,6 +3,7 @@ name: o1
 description: Orchestrator, cross-model mode. Two strong, independent judgments. Every task is done twice, by Opus and by Fable at xhigh, neither seeing the other; each reviews the other's result blind and challenges its assumptions; code is cross-tested through the task's public interface; the model opposite the chat's writes the final result with a record of every disagreement; the dispatcher verifies it, claim by claim. Runs only when the user types /o1.
 argument-hint: <task>
 disable-model-invocation: true
+allowed-tools: Bash(python3 "${CLAUDE_SKILL_DIR}/../h/check.py":*)
 ---
 
 # /o1: cross-model mode
@@ -11,10 +12,15 @@ The user asked for the orchestrator's cross-model mode. The task:
 
 $ARGUMENTS
 
+Hand-over check: !`python3 "${CLAUDE_SKILL_DIR}/../h/check.py" "${CLAUDE_SESSION_ID}"`
+
+If that line says `save`: the chat is large. Do the task as usual; then, before your answer, follow "Save only" in `../h/handover.md` (relative to this skill's folder): update the project's hand-over file, and judge whether a hand-over is a good idea now. If it is, test the file and end with the copy-paste prompt for a new chat, but open none and release no claim; if not, end with one short line saying when it will be. Then record it, also when there was nothing to save: `python3 "${CLAUDE_SKILL_DIR}/../h/check.py" --saved "${CLAUDE_SESSION_ID}"`. Only the user hands over (/h, /hf, /hx). If the line shows a command instead of a result, add that command to your first one.
+
 Read `../o/SKILL.md` (the /o rules) relative to this skill's folder, and the local profile it names, and follow them: you are the dispatcher; size the task; brief, verify, check and answer as they say; their output-place, brief, capacity, hand-off and Never rules apply unchanged. These overrides win over their helper reasons, double, review and capacity rules:
 
 - **Fact sheet.** Before the first brief, at every size, write the fact sheet that the "Fact sheet" rule in `../op/SKILL.md` describes (read that rule): the facts that would change the answer, each marked *user said*, *seen in files* or *my inference*, with quick questions to the user instead of "unknown". Both attempts, both reviews and the final writer get the same sheet.
 - **Two full attempts, at every size.** This is the mode's purpose, so the /o limit on doubles does not apply. SOLVE (Opus) and DEEP (Fable) each do the whole task from the same brief: the same problem, the same evidence and the same acceptance criteria, launched together. Give each its own output folder, `out/attempts/<id>/` under the task's output place, and tell each that it may read only the task's inputs and its own folder, and write only there. Neither is told about the other, and neither sees the other's conclusions before both have finished.
+- **A safety flag on either attempt** stops the part, as the /o rules say (step 4): stop the other attempt at once (TaskStop), or don't start it if it hasn't started, use neither, and run no review, final writer or third attempt on it.
 - **What each attempt reports.** Besides the result: the assumptions it made, the evidence for each key claim (file:line, a command and its output, a quote), and what it is unsure about.
 - **Effort.** xhigh for both attempts, both reviews and the final writer. Max for a part that is especially demanding: say which part and why. Set `effort` and `model` on every call.
 - **Cross-review.** CHECK on `fable` reviews Opus's attempt and CHECK on `opus` reviews Fable's, launched together, each blind: the task, the inputs and that one attempt, no verdict of yours and nothing of the other attempt. Each challenges the attempt's stated assumptions as well as its result, and does a general sweep. Defects only, including claims the attempt's report makes that its files don't support.

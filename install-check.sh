@@ -5,13 +5,12 @@
 #
 #   sh install-check.sh --allow-links <package folder> <Claude folder>   # only after the user said yes to them
 #
-# It checks the package against MANIFEST.sha256, then sorts each of the 17 package files by what the Claude folder
+# It checks the package against MANIFEST.sha256, then sorts each of the 31 package files by what the Claude folder
 # holds at the same path: LINK (a symbolic link, or not a plain file), NEW (nothing there), and for a file that is
-# there, the first that fits of UP-TO-DATE (the same as the package file), OLDER (the same as version 1 or 2, by
-# versions/1.sha256 and versions/2.sha256, or any of these with only its line endings changed) and CHANGED (anything
-# else). It also lists
-# profile.md, the other files in the nine skill folders (an install keeps them), and commands in the Claude
-# folder's commands/ that have the same names as these skills (CLASH).
+# there, the first that fits of UP-TO-DATE (the same as the package file), OLDER (the same as version 1, 2 or 3, by
+# versions/1.sha256, versions/2.sha256 and versions/3.sha256, or any of these with only its line endings changed) and
+# CHANGED (anything else). It also lists profile.md, the other files in the seventeen skill folders (an install keeps
+# them), and commands in the Claude folder's commands/ that have the same names as these skills (CLASH).
 # Exit 0: the check is complete; differences are normal and listed. Exit 1: stop; the reason is printed.
 set -u
 LINKS_OK=0
@@ -27,7 +26,8 @@ case "$C" in
     *) stop "give the Claude folder as an absolute path (for example \"\$HOME/.claude\"), not $C" ;;
 esac
 [ -d "$C" ] || stop "the Claude folder $C does not exist: Claude Code makes it when it first runs, so check the path"
-[ -f "$P/MANIFEST.sha256" ] && [ -f "$P/versions/1.sha256" ] || stop "$P is not the package folder"
+[ -f "$P/MANIFEST.sha256" ] && [ -f "$P/versions/1.sha256" ] && [ -f "$P/versions/2.sha256" ] && [ -f "$P/versions/3.sha256" ] \
+    || stop "$P is not the package folder"
 if command -v sha256sum >/dev/null 2>&1; then SUM="sha256sum"
 elif command -v shasum >/dev/null 2>&1; then SUM="shasum -a 256"
 else stop "neither sha256sum nor shasum is available"; fi
@@ -41,16 +41,17 @@ while read -r h f; do
     if [ ! -f "$P/$f" ] || [ "$(hash "$P/$f")" != "$h" ]; then say "BAD $f"; bad=$((bad + 1)); fi
 done < "$P/MANIFEST.sha256"
 [ "$bad" -eq 0 ] || stop "$bad package file(s) missing or different from MANIFEST.sha256: the download is incomplete or was changed"
-[ "$(cat "$P/VERSION" 2>/dev/null)" = "3" ] || stop "VERSION does not hold 3"
+[ "$(cat "$P/VERSION" 2>/dev/null)" = "4" ] || stop "VERSION does not hold 4"
 pkg=$(awk '{print $2}' "$P/MANIFEST.sha256" | grep -E '^(skills|agents)/')
 total=$(printf '%s\n' "$pkg" | grep -c .)
-[ "$total" -eq 17 ] || stop "expected 17 package files, found $total"
-say "package: OK, version 3, 17 package files"
+[ "$total" -eq 31 ] || stop "expected 31 package files, found $total"
+say "package: OK, version 4, 31 package files"
 
 # 2. the Claude folder
 say "Claude folder: $C"
 new=0; up=0; old=0; chg=0; link=0; dlink=0
-for d in skills agents backups skills/o skills/op skills/o1 skills/a skills/a-medium skills/a-high skills/a-xhigh skills/a-max skills/s; do
+for d in skills agents backups skills/o skills/op skills/o1 skills/a skills/a-medium skills/a-high skills/a-xhigh skills/a-max skills/s \
+    skills/o-on skills/o-off skills/a-on skills/a-off skills/h skills/hf skills/hx skills/i; do
     if [ -L "$C/$d" ]; then say "LINK $d/ (a symbolic link to $(cd "$C/$d" 2>/dev/null && pwd -P))"; dlink=$((dlink + 1))
     elif [ -e "$C/$d" ] && [ ! -d "$C/$d" ]; then say "LINK $d (not a folder)"; dlink=$((dlink + 1)); fi
 done
@@ -58,6 +59,7 @@ for f in $pkg; do
     t="$C/$f"
     v1=$(awk -v f="$f" '$2 == f {print $1}' "$P/versions/1.sha256")
     v2=$(awk -v f="$f" '$2 == f {print $1}' "$P/versions/2.sha256")
+    v3=$(awk -v f="$f" '$2 == f {print $1}' "$P/versions/3.sha256")
     if { [ -L "$t" ] && { [ "$LINKS_OK" -eq 0 ] || [ ! -f "$t" ]; }; } || { [ -e "$t" ] && [ ! -f "$t" ]; }; then
         say "LINK $f (a symbolic link, or not a plain file)"; link=$((link + 1)); continue
     fi
@@ -68,13 +70,16 @@ for f in $pkg; do
         ht=$(hash "$t"); hp=$(hash "$P/$f")
         if [ "$ht" = "$hp" ]; then
             say "UP-TO-DATE $f"; up=$((up + 1))
+        elif [ -n "$v3" ] && [ "$ht" = "$v3" ]; then
+            say "OLDER $f (version 3, unchanged)"; old=$((old + 1))
         elif [ -n "$v2" ] && [ "$ht" = "$v2" ]; then
             say "OLDER $f (version 2, unchanged)"; old=$((old + 1))
         elif [ -n "$v1" ] && [ "$ht" = "$v1" ]; then
             say "OLDER $f (version 1, unchanged)"; old=$((old + 1))
         else
             hl=$(hash_lf "$t")
-            if [ "$hl" = "$hp" ] || { [ -n "$v2" ] && [ "$hl" = "$v2" ]; } || { [ -n "$v1" ] && [ "$hl" = "$v1" ]; }; then
+            if [ "$hl" = "$hp" ] || { [ -n "$v3" ] && [ "$hl" = "$v3" ]; } || { [ -n "$v2" ] && [ "$hl" = "$v2" ]; } \
+                || { [ -n "$v1" ] && [ "$hl" = "$v1" ]; }; then
                 say "OLDER $f (only its line endings differ)"; old=$((old + 1))
             else
                 say "CHANGED $f"; chg=$((chg + 1))
@@ -88,7 +93,7 @@ pr="$C/skills/o/profile.md"
 if [ -f "$pr" ]; then say "PROFILE skills/o/profile.md (kept), sha256 $(hash "$pr")"
 elif [ -L "$pr" ] || [ -e "$pr" ]; then say "PROFILE skills/o/profile.md (kept), not a readable plain file"
 else say "PROFILE none"; fi
-for d in o op o1 a a-medium a-high a-xhigh a-max s; do
+for d in o op o1 a a-medium a-high a-xhigh a-max s o-on o-off a-on a-off h hf hx i; do
     [ -d "$C/skills/$d" ] && [ ! -L "$C/skills/$d" ] || continue
     find "$C/skills/$d" \( -type f -o -type l \) -print | while read -r x; do
         r=${x#"$C/"}
@@ -97,16 +102,16 @@ for d in o op o1 a a-medium a-high a-xhigh a-max s; do
     done
 done
 
-for n in o op o1 a a-medium a-high a-xhigh a-max s; do
+for n in o op o1 a a-medium a-high a-xhigh a-max s o-on o-off a-on a-off h hf hx i; do
     if [ -e "$C/commands/$n.md" ]; then say "CLASH commands/$n.md (a command with the same name as the skill /$n)"; fi
 done
 
-say "groups: new=$new up-to-date=$up older=$old changed=$chg links=$link (package files: $((new + up + old + chg + link)) of 17)"
+say "groups: new=$new up-to-date=$up older=$old changed=$chg links=$link (package files: $((new + up + old + chg + link)) of 31)"
 if [ $((link + dlink)) -gt 0 ] && [ "$LINKS_OK" -eq 0 ]; then
     stop "symbolic links or other unusual paths found: copying through a link writes outside the Claude folder; show the user the LINK lines and ask"
 fi
 if [ $((old + chg)) -gt 0 ]; then say "result: update"
-elif [ "$new" -eq 17 ]; then say "result: new install"
+elif [ "$new" -eq 31 ]; then say "result: new install"
 elif [ "$new" -eq 0 ] && [ "$link" -eq 0 ]; then say "result: already up to date: nothing to copy"
 else say "result: unfinished install: only new files to copy"; fi
 exit 0

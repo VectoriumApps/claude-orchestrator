@@ -3,6 +3,7 @@ name: op
 description: Orchestrator, performance mode. Spends extra effort on resolving uncertainty. Any task above S runs the R way, with Opus and Fable only for the work and the judgment, xhigh to max effort, the chat itself at xhigh for the turn, the open questions listed first, complementary investigations instead of copies, two blind reviews with different jobs. At S the chat does it itself. Runs only when the user types /op.
 argument-hint: <task>
 disable-model-invocation: true
+allowed-tools: Bash(python3 "${CLAUDE_SKILL_DIR}/../h/check.py":*)
 effort: xhigh
 ---
 
@@ -11,6 +12,10 @@ effort: xhigh
 The user asked for the orchestrator's performance mode. The task:
 
 $ARGUMENTS
+
+Hand-over check: !`python3 "${CLAUDE_SKILL_DIR}/../h/check.py" "${CLAUDE_SESSION_ID}"`
+
+If that line says `save`: the chat is large. Do the task as usual; then, before your answer, follow "Save only" in `../h/handover.md` (relative to this skill's folder): update the project's hand-over file, and judge whether a hand-over is a good idea now. If it is, test the file and end with the copy-paste prompt for a new chat, but open none and release no claim; if not, end with one short line saying when it will be. Then record it, also when there was nothing to save: `python3 "${CLAUDE_SKILL_DIR}/../h/check.py" --saved "${CLAUDE_SESSION_ID}"`. Only the user hands over (/h, /hf, /hx). If the line shows a command instead of a result, add that command to your first one.
 
 This skill sets your own effort to xhigh from now until the user's next message. The extra effort goes into resolving what is uncertain, not into more of the same work.
 
@@ -30,5 +35,6 @@ Read `../o/SKILL.md` (the /o rules) relative to this skill's folder, and the loc
   - **Facts:** `sonnet`. Recompute every figure, open every source, check every citation and quote.
   - **Reasoning:** the other top model (`fable` when Opus did the judgment, `opus` when Fable did). Attack the assumptions, the edge cases, the missed requirements, and whether the conclusion follows from the evidence.
   Freeze the version, launch them together, each blind to the other, and change nothing until both have returned. Merge their defect lists, check each one yourself, then do your own review. On raw personal or confidential data, both run as READ on the other top model, never on Sonnet.
+- **A safety flag** stops its part, as the /o rules say (step 4): no further investigation, attempt or review of it.
 - **Agreement isn't evidence.** Check every claim the answer's conclusion rests on yourself, even when the attempt, the investigations and both reviews agree.
 - **Routing line and log.** Put `op` first and give your own effort, for example `Routing (op, M; CONTROL Opus 5.5, xhigh): CONTROL → CHECK facts (Sonnet 5.5, xhigh) + CHECK reasoning (Fable 5.2, xhigh)`, and in the routing log write the kind of task as `op: <kind>`.

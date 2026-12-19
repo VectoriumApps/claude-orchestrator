@@ -3,6 +3,7 @@ name: a
 description: Orchestrator, solo mode. Same model, no helpers. Judges how hard the reasoning in the user's task is, and what a mistake would cost, and sets this chat's own effort to match (medium, high, xhigh or max) for the rest of the turn, then does the work itself. Runs only when the user types /a.
 argument-hint: <task>
 disable-model-invocation: true
+allowed-tools: Bash(python3 "${CLAUDE_SKILL_DIR}/../h/check.py":*)
 effort: high
 ---
 
@@ -11,6 +12,12 @@ effort: high
 The user asked for the orchestrator's solo mode. The task:
 
 $ARGUMENTS
+
+If the task is exactly `on` or `off`, it is the sticky switch, as /a-on and /a-off are: the mode hook switched it when this message was sent, and its note in this message gives the result. Answer in one line with that result, and stop. If no such note is here, the sticky modes are not set up (they need the mode hook in settings.json, which the install sets up on request): say so in one line, and stop.
+
+Hand-over check: !`python3 "${CLAUDE_SKILL_DIR}/../h/check.py" "${CLAUDE_SESSION_ID}"`
+
+If that line says `save`: the chat is large. Do the task as usual; then, before your answer, follow "Save only" in `../h/handover.md` (relative to this skill's folder): update the project's hand-over file, and judge whether a hand-over is a good idea now. If it is, end with the copy-paste prompt for a new chat (no reader test here, since /a uses no helpers: say that /h tests the file), but open none and release no claim; if not, end with one short line saying when it will be. Then record it, also when there was nothing to save: `python3 "${CLAUDE_SKILL_DIR}/../h/check.py" --saved "${CLAUDE_SESSION_ID}"`. Only the user hands over (/h, /hf, /hx). If the line shows a command instead of a result, add that command to your first one.
 
 You do the whole task yourself, on this chat's model. No helpers. What the orchestrator adds is the effort: you judge the task, then set your own effort to suit it. You are reading this at high effort, which is for that judgment. If `../o/profile.md` (relative to this skill's folder) exists, read it first: it holds this machine's rules.
 
@@ -46,7 +53,7 @@ Before any other work, invoke the matching skill with the Skill tool: `a-medium`
 - Check each claim your deliverable makes about tests, sources and coverage against the files.
 - List every write outside the task's write limit, including any you undid.
 - **On consequential work,** no second model reviews your work in this mode. Review it yourself last, say so plainly in the answer, and suggest `/o` when the result will be relied on.
-- **Escalate once, always up, only when the method was wrong.** If a check you ran shows that your approach or reasoning was wrong and a part must be redone (a misread rule, a wrong method, a test that fails because of your logic), invoke the next level's skill (high, xhigh, max) once and redo that part (already at max: stay there and say so). A slip you can correct directly, such as a wrong figure or sentence, is corrected and re-checked at the current effort. A missing file, a refused fetch, a permission problem or a tool error is an operational problem: fix it or report it, without more effort. If you are unsure of a conclusion, first run a check that can settle it. Never step down during the task. Stop when the checks pass.
+- **Escalate once, always up, only when the method was wrong.** If a check you ran shows that your approach or reasoning was wrong and a part must be redone (a misread rule, a wrong method, a test that fails because of your logic), invoke the next level's skill (high, xhigh, max) once and redo that part (already at max: stay there and say so). A slip you can correct directly, such as a wrong figure or sentence, is corrected and re-checked at the current effort. A missing file, a refused fetch, a permission problem or a tool error is an operational problem: fix it or report it, without more effort. A safety flag (an API error saying a model's safeguards flagged the message or the session, or a response stopped by a safety classifier) is neither: it stops that part at once, with no retry, rewording or more effort. Record it (date, model, request IDs, a one-line topic; never the flagged text) where the profile (`../o/profile.md`) says, if it exists and says anything, or else in your answer; tell the user, and go on only with unrelated parts. If you are unsure of a conclusion, first run a check that can settle it. Never step down during the task. Stop when the checks pass.
 
 ## 5. Answer
 
@@ -57,4 +64,4 @@ Before any other work, invoke the matching skill with the Skill tool: `a-medium`
 ## Never
 
 - Never start helpers, other agents, conversations, sessions or workflows.
-- Never run on your own initiative. Solo mode runs only when the user typed /a.
+- Never run on your own initiative. Solo mode runs only when the user typed /a, or sticky /a is on for this chat (/a-on; the mode hook's note says so).

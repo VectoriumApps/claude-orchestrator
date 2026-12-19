@@ -3,6 +3,7 @@ name: o
 description: Orchestrator. The chat does the task itself and adds a helper only when one is needed - a cheaper model for bulk reading or a large routine change, a stronger model for the hardest part, one blind review when the result will be relied on - with Opus, Fable and a review for risky work. Runs only when the user types /o.
 argument-hint: <task>
 disable-model-invocation: true
+allowed-tools: Bash(python3 "${CLAUDE_SKILL_DIR}/../h/check.py":*)
 ---
 
 # /o: do it well, with only the helpers it needs
@@ -10,6 +11,12 @@ disable-model-invocation: true
 The task:
 
 $ARGUMENTS
+
+If the task is exactly `on` or `off`, it is the sticky switch, as /o-on and /o-off are: the mode hook switched it when this message was sent, and its note in this message gives the result. Answer in one line with that result, and stop. If no such note is here, the sticky modes are not set up (they need the mode hook in settings.json, which the install sets up on request): say so in one line, and stop.
+
+Hand-over check: !`python3 "${CLAUDE_SKILL_DIR}/../h/check.py" "${CLAUDE_SESSION_ID}"`
+
+If that line says `save`: the chat is large. Do the task as usual; then, before your answer, follow "Save only" in `../h/handover.md` (relative to this skill's folder): update the project's hand-over file, and judge whether a hand-over is a good idea now. If it is, test the file and end with the copy-paste prompt for a new chat, but open none and release no claim; if not, end with one short line saying when it will be. Then record it, also when there was nothing to save: `python3 "${CLAUDE_SKILL_DIR}/../h/check.py" --saved "${CLAUDE_SESSION_ID}"`. Only the user hands over (/h, /hf, /hx). If the line shows a command instead of a result, add that command to your first one.
 
 You are CONTROL. You do the work and the judgment yourself, and add a helper only for a reason in step 2. A helper starts with a fresh context, so one that would repeat your work only adds cost. Quality comes first; between equally good routes, take the cheaper.
 
@@ -49,11 +56,12 @@ A part is R if it touches personal or confidential data (details about people, s
 
 ## 4. Check
 
-- **Helper reports:** confirm each claim your answer relies on (open the file, rerun the command), and that `Ran on:` names the model you asked for. A helper that stops with no report hit its turn limit: first ask it once (SendMessage) for its report from what it has, with no more tools; if what it gives or left is complete, use it; otherwise rerun only the missing part, with a smaller brief.
+- **Helper reports:** confirm each claim your answer relies on (open the file, rerun the command), and that `Ran on:` names the model you asked for. A helper that stops with no report and no safety flag (below) hit its turn limit: first ask it once (SendMessage) for its report from what it has, with no more tools; if what it gives or left is complete, use it; otherwise rerun only the missing part, with a smaller brief.
 - **The review (CHECK)** is blind: the task, the inputs and the result, not your opinion. It looks for defects against the requirements and claims the files don't support, checks the risks you name, and sweeps for anything else. Its model never wrote the reviewed part: `sonnet` for Opus or Fable work, `opus` for Sonnet or Haiku work, and at R the other top model (when both top models wrote an R part, each one's share goes to the other). It may run the result's tests only in `.scratch`, offline, under the lock. Its effort follows the task's size: `medium` at S and M, `high` at L, `xhigh` at R. Don't change the reviewed files until it returns.
 - **Fix** what breaks a requirement and every false claim. List other findings (hardening, extra cases, style) for the user instead of fixing them, unless the task asked for them. Review again only after a large fix.
 - **Before you answer:** check every claim the deliverable makes about tests, sources and coverage; list every write outside the write limit, including any undone. A refused tool call is reported, never worked around.
-- **Escalate once,** only the part that failed, one model up (`haiku` → `sonnet` → `opus` → `fable`), with a sharper brief; READ stays READ. A missing file, a refused fetch or a permission problem is fixed or reported, not escalated. If it fails again, stop and tell the user. If a model isn't available, use the nearest stronger one that still never reviews its own work, and say so.
+- **A safety flag stops its part at the first one.** A flag is an API error saying a model's safeguards flagged the message or the session, or a notice that a response was stopped by a safety classifier, on you or on any helper. Don't relaunch the part, escalate it, rebrief it (sharper, smaller or reworded) or message the flagged helper, and give it no review, double, second attempt or outside AI. If another attempt of the same part runs beside it, stop that one at once (TaskStop) and use neither. Record the part (date, model, request IDs, a one-line topic; never the flagged text) where the profile says, if it says anything, or else in your answer; tell the user, and go on only with unrelated parts. It comes back only on the user's decision; a second flag on it ends it. Never work around a block that follows a flag.
+- **Escalate once,** only the part that failed, one model up (`haiku` → `sonnet` → `opus` → `fable`), with a sharper brief; READ stays READ. A missing file, a refused fetch or a permission problem is fixed or reported, not escalated; a safety flag stops its part, as above. If it fails again, stop and tell the user. If a model isn't available, use the nearest stronger one that still never reviews its own work, and say so.
 
 ## 5. Answer
 
@@ -63,4 +71,4 @@ Answer in plain words. End with one routing line: the size, your model, and ever
 
 - Helpers never use sudo or admin rights, install or download, start services, edit a shared task list or work log the brief doesn't ask for, search shared or synced folders recursively, change files the brief marks as originals or evidence, send or publish, start other agents, or do by another route what a tool refused.
 - Don't run another AI agent's command-line tool; hand work to another agent only through the profile's hand-off route, if it names one.
-- No orchestration unless the user typed /o or one of its modes; no extra conversations, sessions, workflows or agent teams.
+- No orchestration unless the user typed /o or one of its modes, or sticky /o is on for this chat (/o-on; the mode hook's note says so); no extra conversations, sessions, workflows or agent teams.
