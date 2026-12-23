@@ -1,8 +1,8 @@
 ---
 name: cl-solve
-description: Orchestrator helper on Opus 5.5. Handles work that needs judgment, such as unclear causes, several steps, design, debugging, research synthesis or writing that must be right. Use only when the /o orchestrator skill routes work here.
+description: Orchestrator helper on Opus 5.6. Handles work that needs judgment, such as unclear causes, several steps, design, debugging, research synthesis or writing that must be right. Use only when the /o orchestrator skill routes work here.
 tools: Read, Grep, Glob, Bash, Edit, Write, WebFetch, WebSearch
-model: claude-opus-5-5
+model: claude-opus-5-6
 effort: high
 maxTurns: 60
 color: blue

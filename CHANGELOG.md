@@ -1,5 +1,14 @@
 # Changelog
 
+## Version 5 (2026-12-23)
+
+To update from any older version, follow `INSTALL-WITH-CLAUDE.md`: it backs up what it replaces and keeps your `profile.md` and your other files. If you set up the sticky modes in version 4, their hook stays as it is.
+
+- **New: `/e` leaves one message out of a sticky mode.** In a chat with sticky `/o` or `/a` on, type `/e` at the start of a message or as its last word: that message runs as an ordinary one, and the mode covers the next message again. The reply ends with `/o on (not for this message)` (or `/a on ...`), so you see both. With no sticky mode on, `/e` changes nothing. It uses the same hook as the sticky modes (`skills/o/mode.py`).
+- **Claude Opus 5.6 and Sonnet 5.6.** SOLVE and CHECK now name `claude-opus-5-6` and BUILD names `claude-sonnet-5-6` (`agents/cl-solve.md`, `cl-check.md`, `cl-build.md`); the routing-line examples name them too. DEEP stays on Fable 5.2, FIND and READ on Haiku 5.5: these are still the newest of their kind. Anthropic's documentation asks for Claude Code 2.1.354 or later with the 5.6 models, and on an Enterprise plan an admin must first allow them (see "Requirements" in the README).
+- **Install and update:** 32 package files in eighteen skill folders (31 in seventeen in version 4); `versions/4.sha256` holds version 4's checksums, so the check sorts an unchanged version 4 file as OLDER.
+- **Unchanged:** what `/o`, `/op`, `/o1`, `/a`, `/s`, `/h`, `/hf`, `/hx` and `/i` do, their scripts, and `capacity.sh`.
+
 ## Version 4 (2026-12-18)
 
 To update from version 1, 2 or 3, follow `INSTALL-WITH-CLAUDE.md`: it backs up what it replaces and keeps your `profile.md` and your other files.

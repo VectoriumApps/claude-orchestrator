@@ -2,7 +2,7 @@
 name: cl-check
 description: Orchestrator helper, read-only blind reviewer. Finds defects in someone else's result and never fixes or approves. Its model is set per call to differ from the one that did the work. Use only when the /o orchestrator skill asks for a review.
 tools: Read, Grep, Glob, Bash, WebFetch, WebSearch
-model: claude-opus-5-5
+model: claude-opus-5-6
 effort: high
 maxTurns: 30
 color: orange

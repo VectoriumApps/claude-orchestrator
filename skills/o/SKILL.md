@@ -65,7 +65,7 @@ A part is R if it touches personal or confidential data (details about people, s
 
 ## 5. Answer
 
-Answer in plain words. End with one routing line: the size, your model, and every helper with its model and effort, for example `Routing (M; CONTROL Opus 5.5): CONTROL → CHECK (Sonnet 5.5, medium)` or `Routing (S; CONTROL Fable 5.2): handled directly`. If the profile names a routing log, append `YYYY-MM-DD HH:MM | kind of task | route | outcome | note`, with the time from `date '+%F %H:%M'` and generic words only. Finish what the profile says to finish (for example releasing a claim on a shared task list).
+Answer in plain words. End with one routing line: the size, your model, and every helper with its model and effort, for example `Routing (M; CONTROL Opus 5.6): CONTROL → CHECK (Sonnet 5.6, medium)` or `Routing (S; CONTROL Fable 5.2): handled directly`. If the profile names a routing log, append `YYYY-MM-DD HH:MM | kind of task | route | outcome | note`, with the time from `date '+%F %H:%M'` and generic words only. Finish what the profile says to finish (for example releasing a claim on a shared task list).
 
 ## Never
 

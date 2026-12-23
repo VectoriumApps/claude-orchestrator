@@ -1,6 +1,6 @@
 # claude-orchestrator
 
-Slash commands for [Claude Code](https://claude.com/claude-code) that decide who should do a piece of work: your chat on its own, or your chat plus a helper on the model that suits a part of it. The results you will rely on are checked before you get them. Version 4 (see `CHANGELOG.md`).
+Slash commands for [Claude Code](https://claude.com/claude-code) that decide who should do a piece of work: your chat on its own, or your chat plus a helper on the model that suits a part of it. The results you will rely on are checked before you get them. Version 5 (see `CHANGELOG.md`).
 
 | Command | What it does | Use it for |
 |---|---|---|
@@ -14,10 +14,11 @@ Slash commands for [Claude Code](https://claude.com/claude-code) that decide who
 | `/hx [next step]` | Writes and tests `HANDOFF.md`, then exports one folder with everything needed to continue: a start note, the hand-over file, the whole chat as plain text, a list of the project's files and a copy of them. | Handing the work to another AI or a person. |
 | `/i [what to check]` | Acceptance check: did you get what you asked for? A tester who didn't build it tries each thing you asked for on a clean test copy, and you get a scorecard: works, doesn't, couldn't test. Changes and fixes nothing. | Before you accept finished work. |
 | `/o-on`, `/a-on` | Sticky modes: keep `/o` or `/a` on for every later message of the chat, until `/o-off` or `/a-off`. Optional: they need a hook in `settings.json` (see "Sticky modes"). | A long chat where every message should run the same way. |
+| `/e <message>` | Leaves this one message out of the chat's sticky mode: it runs as an ordinary message, and the mode covers the next one again. | A quick question in a chat with a sticky mode on. |
 
 Every answer from `/a`, `/o`, `/op` and `/o1` ends with a routing line that shows who did what, on which model (the hand-overs and `/i` end with one too), for example:
 
-`Routing (M; CONTROL Opus 5.5): CONTROL → CHECK (Sonnet 5.5, medium)`
+`Routing (M; CONTROL Opus 5.6): CONTROL → CHECK (Sonnet 5.6, medium)`
 
 The commands run only when you type them, or while a sticky mode you switched on is on. Claude never starts them on its own.
 
@@ -67,6 +68,7 @@ Helpers are instructed never to use sudo or admin rights, install or download an
 `/o` and `/a` normally cover only the message you type them with. `/o-on` keeps `/o` on for every later message of the chat, until you type `/o-off`; `/a-on` and `/a-off` do the same for `/a`. Only one mode is on at a time. `/o on` and `/o off` (with a space) work too, and so does a switch at the end of a message: `fix the login page /o-on`.
 
 - A message that starts with its own command (`/op`, `/s` and so on) runs that command; the sticky mode carries on with the next message. A command at the end of a message doesn't run (Claude Code runs a command only at the start of a message), so that message runs under the sticky mode.
+- **One message without the mode:** type `/e` at its start (`/e what time is it in Tokyo?`) or as its last word. That message runs as an ordinary one, its reply ends with `/o on (not for this message)` (under sticky `/a`: `/a on (not for this message)`), and the mode covers the next message again. With no sticky mode on, `/e` changes nothing.
 - Each reply ends with a line `/o on` or `/a on`, so you can see the mode. The status line can show it too (below).
 - The mode belongs to one chat. A new chat starts without it, except after a hand-over: when sticky `/o` is on, the hand-over's prompt starts with `/o-on`, so the new chat has it on from its first message. A line `/o-on` anywhere in a chat's first message turns sticky `/o` on too. Sticky `/a` is not carried over.
 
@@ -136,8 +138,9 @@ The size check's limits can be changed with environment variables: `H_DUE_TOKENS
 ## Requirements
 
 - **Claude Code:** in the terminal, the desktop app's Code tab, or an IDE extension.
+- **For version 5's models:** the helpers SOLVE and CHECK name Claude Opus 5.6 and BUILD names Claude Sonnet 5.6. Anthropic's documentation asks for Claude Code 2.1.354 or later with both (`claude update` upgrades the terminal version); on an Enterprise plan an admin must first allow them. Before 2.1.354, Claude Code also reads the short names `opus` and `sonnet`, which the commands use when they start a helper, as the 5.5 models. To keep a helper on another model, change the `model:` line in its file in `agents/`.
 - **Models:** a plan with Opus, and with Fable for the hardest parts. `/o1` needs both. `/o`, `/op` and `/o1` stop and ask you to switch if the chat runs on Sonnet or Haiku. `/a`, `/s` and the hand-overs work on any model; `/i` gives its tester Opus or Sonnet.
-- **Python 3.8 or newer, as `python3`,** for every command except `/s`: they run `skills/h/check.py` as they start, and without a working `python3` they may not start at all. The sticky-mode hook can also use `python` or `py -3`. The scripts were tested on Linux. On Windows, see "Windows" below.
+- **Python 3.8 or newer, as `python3`,** for every command except `/s` and `/e`: they run `skills/h/check.py` as they start, and without a working `python3` they may not start at all. The sticky-mode hook can also use `python` or `py -3`. The scripts were tested on Linux. On Windows, see "Windows" below.
 - **Shell:** the memory check `skills/o/capacity.sh` and the install check `install-check.sh` run with `sh`, on Linux, macOS, and Windows in Git Bash (which Claude Code uses on Windows). Where the memory check can't measure, it allows up to the helper limit. Where `flock` exists (Linux), `/o` uses it to keep test runs one at a time; elsewhere it runs them one after another.
 - **Optional:** `git`, for `/hx` to include a project's history; Chromium or Chrome, for the pictures of `/i`.
 
@@ -157,7 +160,7 @@ The size check's limits can be changed with environment variables: `H_DUE_TOKENS
 
 Claude checks the files and your Python, shows what it will add or replace, backs up every file it replaces, keeps your own `profile.md` and any other file of yours, and asks before it changes anything.
 
-**By hand,** for a new install (for an update, the easy way is safer: it backs up what it replaces and keeps your changes). These commands use `~/.claude`; if you set `CLAUDE_CONFIG_DIR`, use that folder instead, here and below. Check first that you don't already have skills named `o`, `op`, `o1`, `a`, `a-medium`, `a-high`, `a-xhigh`, `a-max`, `s`, `o-on`, `o-off`, `a-on`, `a-off`, `h`, `hf`, `hx` or `i`, or agents named `cl-find`, `cl-read`, `cl-build`, `cl-solve`, `cl-deep` or `cl-check`: copying overwrites them, so back up any you have. Copying keeps a `profile.md` you already have in `skills/o`, because this package has none. Check also that `python3 --version` shows Python 3.8 or newer (see "Requirements").
+**By hand,** for a new install (for an update, the easy way is safer: it backs up what it replaces and keeps your changes). These commands use `~/.claude`; if you set `CLAUDE_CONFIG_DIR`, use that folder instead, here and below. Check first that you don't already have skills named `o`, `op`, `o1`, `a`, `a-medium`, `a-high`, `a-xhigh`, `a-max`, `s`, `o-on`, `o-off`, `a-on`, `a-off`, `e`, `h`, `hf`, `hx` or `i`, or agents named `cl-find`, `cl-read`, `cl-build`, `cl-solve`, `cl-deep` or `cl-check`: copying overwrites them, so back up any you have. Copying keeps a `profile.md` you already have in `skills/o`, because this package has none. Check also that `python3 --version` shows Python 3.8 or newer (see "Requirements").
 
 macOS or Linux, from the downloaded folder:
 
@@ -204,12 +207,12 @@ In a new chat on Opus:
 
 ## Uninstall
 
-This deletes the seventeen skill folders with everything in them, including your own `profile.md` and any file you added there: copy what you want to keep first. If you set `CLAUDE_CONFIG_DIR`, use that folder instead of `~/.claude`. If you set up the sticky modes, first remove the hook entry and the status line that name `skills/o/mode.py` from `settings.json` (otherwise the hook only does nothing).
+This deletes the eighteen skill folders with everything in them, including your own `profile.md` and any file you added there: copy what you want to keep first. If you set `CLAUDE_CONFIG_DIR`, use that folder instead of `~/.claude`. If you set up the sticky modes, first remove the hook entry and the status line that name `skills/o/mode.py` from `settings.json` (otherwise the hook only does nothing).
 
 macOS or Linux:
 
 ```bash
-rm -rf ~/.claude/skills/{o,op,o1,a,a-medium,a-high,a-xhigh,a-max,s,o-on,o-off,a-on,a-off,h,hf,hx,i}; rm -f ~/.claude/agents/cl-{find,read,build,solve,deep,check}.md
+rm -rf ~/.claude/skills/{o,op,o1,a,a-medium,a-high,a-xhigh,a-max,s,o-on,o-off,a-on,a-off,e,h,hf,hx,i}; rm -f ~/.claude/agents/cl-{find,read,build,solve,deep,check}.md
 ```
 
 Windows, in PowerShell:

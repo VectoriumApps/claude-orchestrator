@@ -16,15 +16,15 @@ The same sentence updates an older version. Claude explains what it will do and 
 
 ## Instructions for Claude
 
-The user asked you to install or update claude-orchestrator version 4, a set of Claude Code skills and helper agents:
+The user asked you to install or update claude-orchestrator version 5, a set of Claude Code skills and helper agents:
 
 - nine slash commands: `/a`, `/o`, `/op`, `/o1`, `/s`, the hand-overs `/h`, `/hf` and `/hx`, and the acceptance check `/i`;
-- four sticky switches: `/o-on`, `/o-off`, `/a-on` and `/a-off`, run by the script `skills/o/mode.py` through an optional hook (step 10);
+- four sticky switches, `/o-on`, `/o-off`, `/a-on` and `/a-off`, and `/e`, which leaves one message out of a sticky mode, run by the script `skills/o/mode.py` through an optional hook (step 10);
 - four effort steps that `/a` calls: `a-medium`, `a-high`, `a-xhigh` and `a-max`;
 - six helper agent files: `cl-find`, `cl-read`, `cl-build`, `cl-solve`, `cl-deep` and `cl-check`;
 - three more Python scripts that the commands run: `skills/h/check.py`, `skills/h/export.py` and `skills/i/i.py` (step 3).
 
-**The package** is the folder that holds this file. **The package files** below are the 31 files under its `skills/` and `agents/` folders, as `MANIFEST.sha256` lists them. Installing means copying them into the user's Claude folder at the same paths. Follow the steps in order, in a shell that has `sh` (on Windows, Claude Code's Git Bash).
+**The package** is the folder that holds this file. **The package files** below are the 32 files under its `skills/` and `agents/` folders, as `MANIFEST.sha256` lists them. Installing means copying them into the user's Claude folder at the same paths. Follow the steps in order, in a shell that has `sh` (on Windows, Claude Code's Git Bash).
 
 **Limits:**
 - **Where you may write:** only in the user's Claude folder: the package files' paths under `skills/` and `agents/`, a new folder under its `backups/`, and `settings.json` only if the user says yes in step 9 or step 10. Outside it, only the launcher `$HOME/bin/python3` (and the folder `$HOME/bin` if it is missing), as step 8 says, and only on the user's yes.
@@ -44,15 +44,15 @@ From the package folder, run `sh install-check.sh . "<the Claude folder's full p
 
 - **NEW:** no file there yet.
 - **UP-TO-DATE:** the same as the package file.
-- **OLDER:** version 1, 2 or 3 of that file, unchanged (by `versions/1.sha256`, `versions/2.sha256` and `versions/3.sha256`; the line says which), or a file that differs only in its line endings.
+- **OLDER:** version 1, 2, 3 or 4 of that file, unchanged (by `versions/1.sha256` to `versions/4.sha256`; the line says which), or a file that differs only in its line endings.
 - **CHANGED:** anything else: the user changed it, or it belongs to something else with the same name.
 - **LINK:** a symbolic link, or not a plain file.
 
-It also prints `PROFILE` (the user's own `skills/o/profile.md`, with its checksum, or none), an `OTHER` line for every other file in the seventeen skill folders, a `CLASH` line for each command in the Claude folder's `commands/` that has the same name as one of these skills, a `groups:` line and a `result:` line.
+It also prints `PROFILE` (the user's own `skills/o/profile.md`, with its checksum, or none), an `OTHER` line for every other file in the eighteen skill folders, a `CLASH` line for each command in the Claude folder's `commands/` that has the same name as one of these skills, a `groups:` line and a `result:` line.
 
 - If it prints `STOP:`, stop and tell the user its reason.
 - **Links:** if it stops at LINK lines, show them to the user (each folder link names where it points) and explain that files copied there land in that place. Only if the user says to go ahead through them, run the check again as `sh install-check.sh --allow-links . "<the Claude folder's full path>"` and go on; the folders the links point to then count as part of the Claude folder. Never copy onto a file that is still listed as LINK.
-- The five groups must add up to 31 package files.
+- The five groups must add up to 32 package files.
 - For each CHANGED file, show the user the difference: `diff "<the Claude folder>/<file>" "<package>/<file>"` (a difference is the expected result here, not a failure). A CHANGED file in `skills/h/` or `skills/i/` may be another skill that has the same short name (`h`, `hf`, `hx` or `i`): say so if its difference shows that.
 - `result: already up to date` means there is nothing to copy: say so, do step 3, skip steps 4 and 5, and go on with step 6.
 - If the user keeps their own `skills/o/SKILL.md` or a file of their own in `skills/h/`, the package's other commands will use it, because `/op` and `/o1` read `../o/SKILL.md`, and `/o`, `/op`, `/o1`, `/a`, `/hf`, `/hx` and `/i` use the files in `../h/`: tell the user, and suggest replacing it or not installing.
@@ -69,10 +69,11 @@ Tell the user the result in step 4. If `python3` itself printed `True`, step 8 i
 ### 4. Ask before you change anything
 
 Tell the user, in a few short lines:
-- whether this is a new install, an update, or the rest of an unfinished install (the `result:` line), and of what (the nine commands, the four sticky switches with their script, the four steps, the six helpers);
-- the groups, with the file names in each, and for CHANGED the differences; for OLDER, that `CHANGELOG.md` lists what changed since their version (each OLDER line says version 1, 2 or 3, or that only line endings differ), and that you can show the differences if they want;
+- whether this is a new install, an update, or the rest of an unfinished install (the `result:` line), and of what (the nine commands, the four sticky switches and `/e` with their script, the four steps, the six helpers);
+- the groups, with the file names in each, and for CHANGED the differences; for OLDER, that `CHANGELOG.md` lists what changed since their version (each OLDER line says version 1, 2, 3 or 4, or that only line endings differ), and that you can show the differences if they want;
 - that `/o`, `/op`, `/o1`, `/a`, `/h`, `/hf`, `/hx` and `/i` run the small Python script `skills/h/check.py` as they start, which reads only the current chat's own log and keeps one small file per chat in the Claude folder's `h-state` folder; that `/hx` runs `skills/h/export.py` to write an export folder, and `/i` runs `skills/i/i.py` to make clean test copies in its own folder (`~/i-checks` unless `I_HOME` names another); and that none of them sends anything anywhere;
-- plainly, before asking: in version 4, `/o`, `/op`, `/o1`, `/a`, `/h`, `/hf`, `/hx` and `/i` run `python3` as they start, so without a working `python3` they may not start at all until Python is fixed or step 8's launcher is made (on an update, that includes `/o`, `/op`, `/o1` and `/a`, which work today without Python); then the Python result of step 3, and what step 8 would offer if `python3` doesn't work;
+- plainly, before asking: since version 4, `/o`, `/op`, `/o1`, `/a`, `/h`, `/hf`, `/hx` and `/i` run `python3` as they start, so without a working `python3` they may not start at all until Python is fixed or step 8's launcher is made (on an update from version 1, 2 or 3, that includes `/o`, `/op`, `/o1` and `/a`, which work today without Python); then the Python result of step 3, and what step 8 would offer if `python3` doesn't work;
+- that three helpers name Claude Opus 5.6 and Sonnet 5.6, for which Anthropic's documentation asks for Claude Code 2.1.354 or later (`claude --version` shows the terminal's version), and that on an Enterprise plan an admin must first allow these models; if the user can't use them yet, offer to keep their old `agents/cl-solve.md`, `cl-build.md` and `cl-check.md`, or suggest updating Claude Code first;
 - that every file to be replaced is backed up first, into a new folder in the Claude folder's `backups/`;
 - that `profile.md` and the OTHER files are kept as they are, and that no `profile.md` is created;
 - that nothing is downloaded, and `settings.json` changes only if they choose to in step 9 or step 10.
@@ -137,7 +138,7 @@ On a no, skip this step.
 
 ### 10. Optional: sticky modes
 
-`/o-on` keeps `/o` on for every later message of a chat until `/o-off`; `/a-on` and `/a-off` do the same for `/a`. They work only with a hook in `settings.json`, which makes Claude Code run `skills/o/mode.py` each time the user sends a message. The script reads the message, applies a switch and adds a short note for the chat; it keeps one small file per chat in the Claude folder's `mode-state` folder, reads the names of the skills folder's folders (to know which commands exist), the start of the chat's own transcript (to tell its first message) and its end (to add a cost note when a large chat resumes after an hour), and, while a sticky mode is on, runs `skills/h/check.py` for each message that runs under it, which reads the chat's log and writes its file in the Claude folder's `h-state` folder. It sends nothing anywhere. A hand-over carries sticky `/o` into the new chat: its prompt then starts with `/o-on`, which this hook applies.
+`/o-on` keeps `/o` on for every later message of a chat until `/o-off`; `/a-on` and `/a-off` do the same for `/a`. They work only with a hook in `settings.json`, which makes Claude Code run `skills/o/mode.py` each time the user sends a message. The script reads the message, applies a switch, leaves a message typed with `/e` out of the mode, and adds a short note for the chat; it keeps one small file per chat in the Claude folder's `mode-state` folder, reads the names of the skills folder's folders (to know which commands exist), the start of the chat's own transcript (to tell its first message) and its end (to add a cost note when a large chat resumes after an hour), and, while a sticky mode is on, runs `skills/h/check.py` for each message that runs under it, which reads the chat's log and writes its file in the Claude folder's `h-state` folder. It sends nothing anywhere. A hand-over carries sticky `/o` into the new chat: its prompt then starts with `/o-on`, which this hook applies.
 
 1. **Already set up?** Look in `settings.json` under `hooks` → `UserPromptSubmit` for a command that names `skills/o/mode.py` and ends with `hook || true`. If there is one, say that the sticky modes are already set up, change nothing, and go to step 11.
 2. **Python.** The hook uses the Python command found in step 3 (if you made the launcher of step 8, still use the command it starts, `py -3` or `python`: a hook may run with a different search path). If step 3 found none, tell the user that the sticky modes need Python 3, which you couldn't find, and go to step 11.
@@ -175,8 +176,9 @@ Tell the user, briefly:
   - `/h`: checks whether to continue in a fresh chat and, if so, writes the project's `HANDOFF.md`, tests it and gives a prompt to paste into a new chat; `/hf` does it now; `/hx` exports everything for any AI or person. `/o`, `/op`, `/o1`, `/a` and `/i` also save `HANDOFF.md` on their own when a chat gets large.
   - `/i`: did you get what you asked for? A separate tester tries each requirement on a clean test copy, and you get a scorecard. It changes nothing.
   - `/o-on` and `/a-on`: keep `/o` or `/a` on for the whole chat, until `/o-off` or `/a-off` (only if the hook was set up in step 10; otherwise they say they are not set up). A hand-over carries sticky `/o` into the new chat.
+  - `/e <message>`: this one message without the sticky mode; the mode covers the next message again.
 - **Your own rules (optional):** create `skills/o/profile.md` in the Claude folder with the rules you want; `skills/o/profile.example.md` shows examples to copy from.
 - **Tip:** stay on Opus. In the author's tests it matched Fable at about a third of the cost.
 - **More:** `README.md` and `CHANGELOG.md` in the package folder.
-- **To remove it:** delete the seventeen skill folders (`o`, `op`, `o1`, `a`, `a-medium`, `a-high`, `a-xhigh`, `a-max`, `s`, `o-on`, `o-off`, `a-on`, `a-off`, `h`, `hf`, `hx`, `i`) and the six agent files from the Claude folder. That deletes everything in those folders, including `profile.md` and any file you added there, so copy what you want to keep first. If the sticky modes were set up, also remove their hook entry and status line from `settings.json`. The commands' own records can go too: the `mode-state` and `h-state` folders in the Claude folder, the checks folder of `/i` (`~/i-checks`, or `I_HOME`), the backup folders `backups/claude-orchestrator-*` in the Claude folder, the launcher, if one was made, and `$HOME/bin` if the install created it and it is empty now. If step 9 set `env.CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS` in `settings.json`, that entry can go too. Hand-over files and exports in the user's projects are their work and stay.
+- **To remove it:** delete the eighteen skill folders (`o`, `op`, `o1`, `a`, `a-medium`, `a-high`, `a-xhigh`, `a-max`, `s`, `o-on`, `o-off`, `a-on`, `a-off`, `e`, `h`, `hf`, `hx`, `i`) and the six agent files from the Claude folder. That deletes everything in those folders, including `profile.md` and any file you added there, so copy what you want to keep first. If the sticky modes were set up, also remove their hook entry and status line from `settings.json`. The commands' own records can go too: the `mode-state` and `h-state` folders in the Claude folder, the checks folder of `/i` (`~/i-checks`, or `I_HOME`), the backup folders `backups/claude-orchestrator-*` in the Claude folder, the launcher, if one was made, and `$HOME/bin` if the install created it and it is empty now. If step 9 set `env.CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS` in `settings.json`, that entry can go too. Hand-over files and exports in the user's projects are their work and stay.
 - **Clean-up:** the downloaded package folder can be deleted now. Leave that to the user; don't delete it yourself.

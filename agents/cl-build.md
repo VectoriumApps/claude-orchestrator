@@ -1,8 +1,8 @@
 ---
 name: cl-build
-description: Orchestrator helper on Sonnet 5.5. Makes clear, routine, scoped changes with a known outcome, such as a small script, note, document or config edit. Use only when the /o orchestrator skill routes work here.
+description: Orchestrator helper on Sonnet 5.6. Makes clear, routine, scoped changes with a known outcome, such as a small script, note, document or config edit. Use only when the /o orchestrator skill routes work here.
 tools: Read, Grep, Glob, Bash, Edit, Write, WebFetch, WebSearch
-model: claude-sonnet-5-5
+model: claude-sonnet-5-6
 effort: medium
 maxTurns: 40
 color: green

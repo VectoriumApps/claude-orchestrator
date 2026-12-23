@@ -8,6 +8,9 @@ with the next message. A command typed at the end of a message doesn't run (Clau
 very start of a message), so that message runs under the sticky mode. A hand-over (/h, /hf) carries sticky /o into
 the new chat (its prompt starts with /o-on); sticky /a is not carried.
 
+/e leaves one message out of the sticky mode: at the message's start ("/e what is this") or as its last word ("what is
+this /e"), the hook says to handle that message as an ordinary one; the mode stays on for the next message.
+
   mode.py hook                      UserPromptSubmit hook: reads the hook's JSON on stdin, applies a switch the
                                     message asks for, and prints the note for the chat
   mode.py statusline                status line: reads its JSON on stdin and prints "/o on", "/a on" or nothing
@@ -60,6 +63,9 @@ H_CHECK = os.environ.get("H_CHECK") or os.path.join(SKILLS, "h", "check.py")   #
 SID = re.compile(r"[0-9a-f][0-9a-f-]{7,63}")                       # used with fullmatch: no newline, no other character
 MODES = {"o": "/o", "a": "/a"}
 SWITCHES = {"o-on", "o-off", "a-on", "a-off"}
+EXEMPT = "e"                                                         # /e: this one message without the sticky mode
+EXEMPT_LEAD = re.compile(r"/e(?=\s|$)", re.I)                         # /e at the start of what the user typed
+EXEMPT_END = re.compile(r"(?:^|\s)/e[.!]?$", re.I)                    # its last word; "/e?" is a question about /e
 LEAD_MODES = ("o", "op", "o1", "a")                                 # mode commands a hand-over prompt can start with
 CARRY = re.compile(r"/o[ -]+on[.!]?", re.I)                        # a hand-over prompt's mode line (fullmatch)
 SWITCH_LINE = re.compile(r"/(o|a)[ -]+(on|off)[.!]?", re.I)         # a last line that is only a switch (fullmatch)
@@ -199,6 +205,15 @@ def first_command(text):
     return name if known else None
 
 
+def exempt(typed, lead):
+    """Where the user typed /e in this message: "start", "end" (its last word), or "" for nowhere."""
+    if EXEMPT not in skill_names():
+        return ""
+    if lead == EXEMPT or (not lead and EXEMPT_LEAD.match(typed)):
+        return "start"
+    return "end" if not lead and EXEMPT_END.search(typed) else ""
+
+
 def leading_switch(text):
     """(mode, on) when the message starts with a switch command (/o-on ... or "/o on" alone), else None."""
     name = first_command(text)
@@ -299,6 +314,21 @@ def command_note(mode, name):
             f"End the reply with a last line holding only `{MODES[mode]} on`.")
 
 
+def exempt_note(mode, at_end):
+    """/e: the user left this one message out of the sticky mode; nothing is switched."""
+    m = MODES[mode]
+    skill = os.path.join(HERE, "SKILL.md") if mode == "o" else os.path.join(SKILLS, "a", "SKILL.md")
+    rules = ("no routing line, no log entry, and no helper or review that only /o asks for" if mode == "o" else
+             "no effort step and no routing line")
+    text = (f"Only if that last /e is plainly part of the text itself (a question about /e, a path such as `cd /e`, another "
+            f"program's option such as `robocopy A B /e`), not the user's command, follow {skill} for this message instead "
+            f"and end with `{m} on`. " if at_end else "")
+    return (f"Mode hook: sticky {m} is on for this chat, but the user left this one message out of it with /e. Handle the "
+            f"message, without the /e, as an ordinary message: the {m} rules don't apply to it ({rules}). Work already "
+            f"under way keeps its own rules. {text}Nothing is switched: sticky {m} covers the next message again. End the "
+            f"reply with a last line holding only `{m} on (not for this message)`, so the user sees both.")
+
+
 def switch_note(mode, on, line):
     if on:
         return (f"Mode hook: {line}. This message's switch command runs now, with any task typed with it; from the "
@@ -391,12 +421,17 @@ def sticky(data):
             return note(sid, "o", just_on="the /o-on that starts this chat's first message")   # also if no skill ran
         return switch_note(mode, on, line)
     lead = first_command(text)
+    if lead == EXEMPT and first_command(typed_text(prompt) or text) != EXEMPT:
+        lead = None                                        # a paste that starts with /e, with the user's own words around it
     typed = [l.strip() for l in typed_text(prompt).splitlines() if l.strip()]
     sw = typed and (SWITCH_LINE.fullmatch(typed[-1]) or SWITCH_END.fullmatch(typed[-1]))
     if sw:
         mode, on = sw.group(1).lower(), sw.group(2).lower() == "on"
         if on or get(sid) == mode:                         # an off for the mode that isn't on changes nothing
             line = switch(sid, mode, on)
+            left_out = exempt("\n".join(typed[:-1] + [typed[-1][:sw.start(1) - 1].strip()]).strip(), lead)
+            if left_out and on:                            # "/e what is this /o-on": this message out, the mode from the next
+                return exempt_note(mode, left_out == "end")
             if lead:                                       # "/op check the plan /o-on": /op now, the switch after it
                 return command_note(mode, lead) if on else (
                     f"Mode hook: {line}. This message carries its own command (/{lead}), which runs as usual.")
@@ -414,6 +449,9 @@ def sticky(data):
         if lead in LEAD_MODES and not text.startswith("<command-") and first_message(data, prompt):
             return lead_note(sid, lead)                    # "/o Website 5." as a chat's first message: no sticky change
         return ""
+    left_out = exempt(typed_text(prompt), lead)
+    if left_out:
+        return exempt_note(mode, left_out == "end")
     # only a command at the very start runs (Claude Code's rule): "check the plan /op" is prose under the sticky mode
     return command_note(mode, lead) if lead else note(sid, mode)
 
@@ -465,7 +503,7 @@ def main(argv):
         if m:
             print(m)
         return 0
-    print(__doc__.strip().split("\n\n")[2], file=sys.stderr)
+    print(__doc__.strip().split("\n\n")[3], file=sys.stderr)
     return 2
 
 

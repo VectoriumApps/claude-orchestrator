@@ -58,7 +58,7 @@ Before any other work, invoke the matching skill with the Skill tool: `a-medium`
 ## 5. Answer
 
 - Answer in plain words, as long as the task needs: deep reasoning can end in a short answer.
-- End with one routing line, for example `Routing (a): CONTROL alone, Opus 5.5 at xhigh` or `Routing (a): CONTROL alone, Fable 5.2 at high, escalated to xhigh`.
+- End with one routing line, for example `Routing (a): CONTROL alone, Opus 5.6 at xhigh` or `Routing (a): CONTROL alone, Fable 5.2 at high, escalated to xhigh`.
 - If the profile names a routing log, append one line to it: `YYYY-MM-DD HH:MM | a: <kind of task> | <route> | <outcome> | <note>`, with the time from `date '+%F %H:%M'` and generic words only.
 
 ## Never
