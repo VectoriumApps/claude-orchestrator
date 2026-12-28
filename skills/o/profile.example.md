@@ -19,4 +19,5 @@ To set rules: create `profile.md` in this folder, copy into it only the lines yo
 - Exports (/hx) go in ~/exports. That folder syncs to my laptop, so say so when you hand one over.
 - Never export ~/Finance. From ~/Documents/clients, export the hand-over file and the chat, but no copy of the files (--no-copy).
 - /i: ~/Documents/clients is private. Check it by looking only: no test copy, no pictures.
+- Outside reviews (reviewer letters, /vc, /vg, /vx): nothing from ~/Documents/clients or ~/Finance goes out.
 ```

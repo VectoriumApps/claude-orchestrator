@@ -114,6 +114,7 @@ def scan(path, st):
 MODE = re.compile(r"^/(o1|op|o|a)(?![\w/-])")      # a mode command as a line's first word
 SWITCH = re.compile(r"^/[oa]-o(?:n|ff)(?![\w/-])")   # a sticky switch as a line's first word
 CHAT_ID = re.compile(r"[0-9a-f][0-9a-f-]{7,63}")      # a chat id (fullmatch), as the mode hook checks it
+LETTERS = re.compile(r"^(?!(\w)\w?\1|\w(\w)\2)[cgx]{1,3}(?:\s+|$)", re.I)   # reviewer letters, each at most once
 
 
 def user_text(d):
@@ -169,6 +170,8 @@ def chat_name(first):
     if sw or m:
         mode = "/" + m.group(1) if m else None   # "/o-on Website 5.": sticky /o (the mode hook's); the name follows
         lines[0] = lines[0][(sw or m).end():].strip()
+        if mode in ("/o", "/op"):                # reviewer letters ("/o cx Website 5.") belong to one task, never to the name
+            lines[0] = LETTERS.sub("", lines[0])
     lines = [l for l in lines if l]
     if not lines:
         return None, None, mode

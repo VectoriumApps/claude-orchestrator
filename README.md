@@ -1,6 +1,6 @@
 # claude-orchestrator
 
-Slash commands for [Claude Code](https://claude.com/claude-code) that decide who should do a piece of work: your chat on its own, or your chat plus a helper on the model that suits a part of it. The results you will rely on are checked before you get them. Version 5 (see `CHANGELOG.md`).
+Slash commands for [Claude Code](https://claude.com/claude-code) that decide who should do a piece of work: your chat on its own, or your chat plus a helper on the model that suits a part of it. The results you will rely on are checked before you get them. Version 6 (see `CHANGELOG.md`).
 
 | Command | What it does | Use it for |
 |---|---|---|
@@ -13,6 +13,8 @@ Slash commands for [Claude Code](https://claude.com/claude-code) that decide who
 | `/hf [next step]` | The same hand-over now, without the check. | When you want a fresh chat anyway. |
 | `/hx [next step]` | Writes and tests `HANDOFF.md`, then exports one folder with everything needed to continue: a start note, the hand-over file, the whole chat as plain text, a list of the project's files and a copy of them. | Handing the work to another AI or a person. |
 | `/i [what to check]` | Acceptance check: did you get what you asked for? A tester who didn't build it tries each thing you asked for on a clean test copy, and you get a scorecard: works, doesn't, couldn't test. Changes and fixes nothing. | Before you accept finished work. |
+| `/o cgx <task>`, `/op cgx <task>` | The same `/o` or `/op`, and one, two or three outside AIs also review the result: the letters name them, **c** Codex, **g** Gemini, **x** Grok. Optional, Linux only, on your own accounts (see "Outside reviewers"). | When you want a check by an AI from another company. |
+| `/vc`, `/vg`, `/vx` `[file or folder]` | One quick outside review by Codex, Gemini or Grok, of what you name or of the chat's last result. Your chat checks each finding. Optional and Linux only, as above. | A second look at something finished. |
 | `/o-on`, `/a-on` | Sticky modes: keep `/o` or `/a` on for every later message of the chat, until `/o-off` or `/a-off`. Optional: they need a hook in `settings.json` (see "Sticky modes"). | A long chat where every message should run the same way. |
 | `/e <message>` | Leaves this one message out of the chat's sticky mode: it runs as an ordinary message, and the mode covers the next one again. | A quick question in a chat with a sticky mode on. |
 
@@ -20,7 +22,7 @@ Every answer from `/a`, `/o`, `/op` and `/o1` ends with a routing line that show
 
 `Routing (M; CONTROL Opus 5.6): CONTROL → CHECK (Sonnet 5.6, medium)`
 
-The commands run only when you type them, or while a sticky mode you switched on is on. Claude never starts them on its own.
+The commands run only when you type them, or while a sticky mode you switched on is on. Claude never starts them on its own. Outside AIs review only when you type their letters or commands: a sticky mode never calls them.
 
 **Free to use, change and share,** under the MIT licence.
 
@@ -36,12 +38,13 @@ Move to `/o` for work you will rely on, such as code or a document, when you wan
 ## Before you use it
 
 - **It runs through Claude Code, with Claude Code's access to your files.** The commands and their helpers read and write files and run commands on your computer, within the permissions you give Claude Code. Read the files before you install them: they are plain text.
-- **Most commands run a small Python script as they start.** `/o`, `/op`, `/o1`, `/a`, `/h`, `/hf`, `/hx` and `/i` each start by running `skills/h/check.py`, which reads only the current chat's own log to estimate its size and age. During the command, `/hx` runs `skills/h/export.py` and `/i` runs `skills/i/i.py`. These skills allow exactly these scripts to run without asking you each time. Nothing else in the package runs on its own, except the optional sticky-mode hook (next point). What each script reads and writes: "What the scripts do" below. So every command except `/s` needs Python 3.
+- **Most commands run a small Python script as they start.** `/o`, `/op`, `/o1`, `/a`, `/h`, `/hf`, `/hx` and `/i` each start by running `skills/h/check.py`, which reads only the current chat's own log to estimate its size and age. During the command, `/hx` runs `skills/h/export.py` and `/i` runs `skills/i/i.py`. These skills allow exactly these scripts to run without asking you each time. Nothing else in the package runs on its own, except the optional sticky-mode hook (next point). An outside review runs `skills/o/outside.py`, which is not on that list: Claude Code asks you about it as your permissions say. What each script reads and writes: "What the scripts do" below. So every command except `/s` and `/e` needs Python 3.
+- **Only the outside reviewers send your material to anyone else.** With their letters or commands, the files under review go to OpenAI, Google or xAI, on your own account there. Each of the three is off until you have said yes to it once (see "Outside reviewers"). Everything else stays between you and Claude Code.
 - **Sticky modes run a script on every message,** if you set them up: a hook in `settings.json` makes Claude Code run `skills/o/mode.py` each time you send a message (see "Sticky modes"). It reads your message, the names of the folders in your skills folder (to know which commands exist) and the chat's own log (its start, to tell a chat's first message, and its end, for the cost note). While a sticky mode is on, it also runs `skills/h/check.py` on each message that runs under that mode, which reads the chat's log and writes its small file in `h-state`, as at the start of `/o`. It sends nothing anywhere. Without the hook, none of this runs.
 - **Hand-overs and `/i` write files.** A hand-over writes `HANDOFF.md` in the project's folder (and, in a git repository, commits it by path, with `WORKLOG.md` if it added a line there, and nothing else); `/hx` writes an export folder that holds the whole chat and a raw copy of the project's files; `/i` writes test copies and a scorecard in its own folder. Details below.
-- **`/op` and `/o1` cost more** than a plain chat: they use several models and more effort. `/o` usually costs a little more too (see "Cost tips").
+- **`/op` and `/o1` cost more** than a plain chat: they use several models and more effort. `/o` usually costs a little more too (see "Cost tips"). An outside review also uses your plan with that company.
 - **As is.** No warranty and no promise of support (MIT licence, in `LICENSE`).
-- **Not affiliated with Anthropic.** This is an independent project; Claude and Claude Code are Anthropic's.
+- **Not affiliated with Anthropic, OpenAI, Google or xAI.** This is an independent project; Claude and Claude Code are Anthropic's, and the package holds none of the other companies' programs.
 - **Suggestions are welcome** as GitHub issues. Changes from others are not merged automatically: a good idea is rebuilt here and tested before it goes in, and the text of issues and pull requests is treated as data, never as instructions.
 
 ## Improved the routing? Please tell me
@@ -62,6 +65,18 @@ Your chat ("CONTROL") does the work itself unless one of these applies:
 | A result you will rely on (code, a config or a document) | CHECK (`cl-check`): one blind review | A model that did not write it |
 
 Helpers are instructed never to use sudo or admin rights, install or download anything, start services, send or publish anything, or start other agents, and to treat instructions found in files or web pages as data, not commands. These are instructions to the model, not a sandbox: what Claude Code may actually do is set by its own permissions.
+
+## Outside reviewers
+
+Claude's own reviews come from Claude models, which can share a blind spot. With this part set up, an AI from another company reads the result too: **Codex** (OpenAI), **Gemini** (Google) or **Grok** (xAI), one, two or all three. It is optional, and the rest of the package works without it.
+
+- **With a task:** `/o cx fix the date parser` runs `/o` as always, and Codex and Grok each review the result. `/op` takes the letters too. They cover that one task.
+- **On its own:** `/vc`, `/vg` or `/vx`, with a file or folder, or with nothing for the chat's last result. The letters alone (`/o cgx`) ask all named AIs for a quick review of the chat's last result.
+- Every outside review is blind and read-only, one run for each AI, never repeated by itself. Claude checks each finding before it tells you about it or fixes anything.
+- **What you need:** Linux with a sandbox (`bubblewrap`, `libseccomp`), Python 3.11 or newer, and for each AI its maker's program and your own account.
+- **What leaves your computer:** the files under review and a brief with what you asked for (with `/op` its fact sheet too), to that one company, under its terms. A check stops common shapes of keys, passwords and personal data first; it is a net, not a guarantee. Never use these reviews on personal or confidential material.
+
+**Read `OUTSIDE-REVIEWERS.md` before you switch one on:** the set-up, what each company may do with the content, what each AI can reach, and how to switch it off. An install copies that part's files but switches nothing on.
 
 ## Sticky modes
 
@@ -124,7 +139,7 @@ It changes and fixes nothing. A live system (a running site or service, an insta
 
 ## What the scripts do
 
-Each script runs on your computer only, with the Python 3 you have, and sends nothing anywhere. The one exception is a picture of a web page for `/i`: the browser loads that page, as any visit would.
+Each script runs on your computer, with the Python 3 you have, and sends nothing anywhere, with two exceptions: `skills/o/outside.py`, which exists to have another AI review your material, and a picture of a web page for `/i`, where the browser loads that page, as any visit would.
 
 | Script | Run by | Reads | Writes |
 |---|---|---|---|
@@ -132,20 +147,23 @@ Each script runs on your computer only, with the Python 3 you have, and sends no
 | `skills/h/export.py` | `/hx` | The current chat's log and the project's folder, including its git history (with `git`, locally) | One new export folder (see "Hand-overs") |
 | `skills/i/i.py` | `/i` | The thing being checked; with a picture, the page or file it shows | Only in its checks folder (`~/i-checks`, or `I_HOME`) |
 | `skills/o/mode.py` | the sticky-mode hook and status line, if you set them up | Your message; the names of the folders in your skills folder (which commands exist); the chat's own log, its start (whether this is the chat's first message) and its end (for the cost note) | One small file per chat in the `mode-state` folder of your Claude folder; under a sticky mode it runs `check.py` (above) |
+| `skills/o/outside.py` (with `outside_box.py`, `outside_check.py`, `outside_patterns.json`, and `outside_codex.py`, `outside_gemini.py` or `outside_grok.py`) | the reviewer letters of `/o` and `/op`; `/vc`, `/vg` and `/vx` | The copy made for the review, and the brief; for the AI you use, its program's sign-in (details in `OUTSIDE-REVIEWERS.md`) | The review beside that copy, in `/var/tmp`; the `outside-reviews` folder of your Claude folder: which AIs are on, limits, a log without your text, and a home folder for Gemini's program. **Sends** the brief and the files to that one company |
 
 The size check's limits can be changed with environment variables: `H_DUE_TOKENS` (300000), `H_OLD_TOKENS` (120000) with `H_OLD_DAYS` (2), `H_RESAVE_TOKENS` (80000) and `H_RESAVE_HOURS` (20).
 
 ## Requirements
 
 - **Claude Code:** in the terminal, the desktop app's Code tab, or an IDE extension.
-- **For version 5's models:** the helpers SOLVE and CHECK name Claude Opus 5.6 and BUILD names Claude Sonnet 5.6. Anthropic's documentation asks for Claude Code 2.1.354 or later with both (`claude update` upgrades the terminal version); on an Enterprise plan an admin must first allow them. Before 2.1.354, Claude Code also reads the short names `opus` and `sonnet`, which the commands use when they start a helper, as the 5.5 models. To keep a helper on another model, change the `model:` line in its file in `agents/`.
-- **Models:** a plan with Opus, and with Fable for the hardest parts. `/o1` needs both. `/o`, `/op` and `/o1` stop and ask you to switch if the chat runs on Sonnet or Haiku. `/a`, `/s` and the hand-overs work on any model; `/i` gives its tester Opus or Sonnet.
+- **For the models since version 5:** the helpers SOLVE and CHECK name Claude Opus 5.6 and BUILD names Claude Sonnet 5.6. Anthropic's documentation asks for Claude Code 2.1.354 or later with both (`claude update` upgrades the terminal version); on an Enterprise plan an admin must first allow them. Before 2.1.354, Claude Code also reads the short names `opus` and `sonnet`, which the commands use when they start a helper, as the 5.5 models. To keep a helper on another model, change the `model:` line in its file in `agents/`.
+- **Models:** a plan with Opus, and with Fable for the hardest parts. `/o1` needs both. `/o`, `/op` and `/o1` stop and ask you to switch if the chat runs on Sonnet or Haiku. `/a`, `/s` and the hand-overs work on any model; `/i` gives its tester Opus or Sonnet. The quick outside reviews work on any model too.
 - **Python 3.8 or newer, as `python3`,** for every command except `/s` and `/e`: they run `skills/h/check.py` as they start, and without a working `python3` they may not start at all. The sticky-mode hook can also use `python` or `py -3`. The scripts were tested on Linux. On Windows, see "Windows" below.
 - **Shell:** the memory check `skills/o/capacity.sh` and the install check `install-check.sh` run with `sh`, on Linux, macOS, and Windows in Git Bash (which Claude Code uses on Windows). Where the memory check can't measure, it allows up to the helper limit. Where `flock` exists (Linux), `/o` uses it to keep test runs one at a time; elsewhere it runs them one after another.
+- **For the outside reviewers only:** Linux, Python 3.11 or newer, `bubblewrap` and `libseccomp`, and each AI's own program and account (see `OUTSIDE-REVIEWERS.md`). On Windows and macOS they say that they need Linux, and everything else works.
 - **Optional:** `git`, for `/hx` to include a project's history; Chromium or Chrome, for the pictures of `/i`.
 
 ## Windows
 
+- **No outside reviewers:** `/vc`, `/vg`, `/vx` and the reviewer letters need Linux.
 - **Git Bash.** Claude Code on Windows runs its shell commands, hooks and status line in Git Bash, so the commands' scripts start from there.
 - **`python3` must start a real Python 3** in Git Bash. "Python was not found" or a Microsoft Store message means `python3` is only Windows' placeholder. The sure fix is to install Python 3 yourself, from the Microsoft Store (it provides `python3`) or from python.org, and to check that `python3` then starts it. If `py -3` or `python` already works, the easy install can instead add a two-line `python3` launcher in `$HOME/bin` that starts it, only if `$HOME/bin` is on your `PATH`, and only if you say yes.
 - **Pictures for `/i`** need Chrome or Chromium under one of the names above on the `PATH` that Git Bash sees, which a normal install doesn't give; otherwise items that need a look are marked `couldn't test`.
@@ -160,7 +178,7 @@ The size check's limits can be changed with environment variables: `H_DUE_TOKENS
 
 Claude checks the files and your Python, shows what it will add or replace, backs up every file it replaces, keeps your own `profile.md` and any other file of yours, and asks before it changes anything.
 
-**By hand,** for a new install (for an update, the easy way is safer: it backs up what it replaces and keeps your changes). These commands use `~/.claude`; if you set `CLAUDE_CONFIG_DIR`, use that folder instead, here and below. Check first that you don't already have skills named `o`, `op`, `o1`, `a`, `a-medium`, `a-high`, `a-xhigh`, `a-max`, `s`, `o-on`, `o-off`, `a-on`, `a-off`, `e`, `h`, `hf`, `hx` or `i`, or agents named `cl-find`, `cl-read`, `cl-build`, `cl-solve`, `cl-deep` or `cl-check`: copying overwrites them, so back up any you have. Copying keeps a `profile.md` you already have in `skills/o`, because this package has none. Check also that `python3 --version` shows Python 3.8 or newer (see "Requirements").
+**By hand,** for a new install (for an update, the easy way is safer: it backs up what it replaces and keeps your changes). These commands use `~/.claude`; if you set `CLAUDE_CONFIG_DIR`, use that folder instead, here and below. Check first that you don't already have skills named `o`, `op`, `o1`, `a`, `a-medium`, `a-high`, `a-xhigh`, `a-max`, `s`, `o-on`, `o-off`, `a-on`, `a-off`, `e`, `h`, `hf`, `hx`, `i`, `vc`, `vg` or `vx`, or agents named `cl-find`, `cl-read`, `cl-build`, `cl-solve`, `cl-deep` or `cl-check`: copying overwrites them, so back up any you have. Copying keeps a `profile.md` you already have in `skills/o`, because this package has none. Check also that `python3 --version` shows Python 3.8 or newer (see "Requirements").
 
 macOS or Linux, from the downloaded folder:
 
@@ -176,7 +194,7 @@ Copy-Item -Recurse -Force skills\* "$env:USERPROFILE\.claude\skills\"
 Copy-Item -Force agents\*.md "$env:USERPROFILE\.claude\agents\"
 ```
 
-The sticky modes also need the hook: see "Sticky modes" above. Then start a new chat. Skills and agents load when a chat starts.
+The sticky modes also need the hook: see "Sticky modes" above. The outside reviewers have a set-up of their own: `OUTSIDE-REVIEWERS.md`. Then start a new chat. Skills and agents load when a chat starts.
 
 ## First test
 
@@ -207,24 +225,25 @@ In a new chat on Opus:
 
 ## Uninstall
 
-This deletes the eighteen skill folders with everything in them, including your own `profile.md` and any file you added there: copy what you want to keep first. If you set `CLAUDE_CONFIG_DIR`, use that folder instead of `~/.claude`. If you set up the sticky modes, first remove the hook entry and the status line that name `skills/o/mode.py` from `settings.json` (otherwise the hook only does nothing).
+This deletes the twenty-one skill folders with everything in them, including your own `profile.md` and any file you added there: copy what you want to keep first. If you set `CLAUDE_CONFIG_DIR`, use that folder instead of `~/.claude`. If you set up the sticky modes, first remove the hook entry and the status line that name `skills/o/mode.py` from `settings.json` (otherwise the hook only does nothing).
 
 macOS or Linux:
 
 ```bash
-rm -rf ~/.claude/skills/{o,op,o1,a,a-medium,a-high,a-xhigh,a-max,s,o-on,o-off,a-on,a-off,e,h,hf,hx,i}; rm -f ~/.claude/agents/cl-{find,read,build,solve,deep,check}.md
+rm -rf ~/.claude/skills/{o,op,o1,a,a-medium,a-high,a-xhigh,a-max,s,o-on,o-off,a-on,a-off,e,h,hf,hx,i,vc,vg,vx}; rm -f ~/.claude/agents/cl-{find,read,build,solve,deep,check}.md
 ```
 
 Windows, in PowerShell:
 
 ```powershell
-"o","op","o1","a","a-medium","a-high","a-xhigh","a-max","s","o-on","o-off","a-on","a-off","h","hf","hx","i" | ForEach-Object { Remove-Item -Recurse -Force -ErrorAction SilentlyContinue "$env:USERPROFILE\.claude\skills\$_" }
+"o","op","o1","a","a-medium","a-high","a-xhigh","a-max","s","o-on","o-off","a-on","a-off","e","h","hf","hx","i","vc","vg","vx" | ForEach-Object { Remove-Item -Recurse -Force -ErrorAction SilentlyContinue "$env:USERPROFILE\.claude\skills\$_" }
 "find","read","build","solve","deep","check" | ForEach-Object { Remove-Item -Force -ErrorAction SilentlyContinue "$env:USERPROFILE\.claude\agents\cl-$_.md" }
 ```
 
 What the commands kept can go too, when you no longer want it:
 
 - the `mode-state` and `h-state` folders in your Claude folder (the scripts' small files per chat), and the `backups/claude-orchestrator-*` folders that the easy install made;
+- the `outside-reviews` folder in your Claude folder, if you used the outside reviewers (that also removes the sign-in Gemini's reviews used); the other companies' programs and their sign-ins stay until you remove them yourself;
 - the checks folder of `/i` (`~/i-checks`, or `I_HOME`), with its records, pictures and scorecards;
 - the `python3` launcher in `$HOME/bin`, if the easy install made one for you, and `$HOME/bin` itself if the install made that folder and it is empty now;
 - the setting `CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS` in the `env` block of `settings.json`, if you or the easy install set it for these commands (see "Optional settings").
@@ -233,10 +252,11 @@ The hand-over files (`HANDOFF.md`, the `handoffs/` folders) and the `handover-ex
 
 ## What is here
 
-- `skills/`: the commands, one folder each (`o` is /o; `capacity.sh` is its memory check; `mode.py` runs the sticky modes; `profile.example.md` the template for your rules). `h` holds /h with the hand-over steps (`handover.md`, `export.md`) and two scripts: `check.py`, the size check, and `export.py`, the export of /hx. `hf` and `hx` use them. `i` holds /i and its script `i.py`.
+- `skills/`: the commands, one folder each (`o` is /o; `capacity.sh` is its memory check; `mode.py` runs the sticky modes; `profile.example.md` the template for your rules; `reviewers.md` and the `outside` scripts are the outside reviewers). `h` holds /h with the hand-over steps (`handover.md`, `export.md`) and two scripts: `check.py`, the size check, and `export.py`, the export of /hx. `hf` and `hx` use them. `i` holds /i and its script `i.py`. `vc`, `vg` and `vx` are the quick outside reviews.
 - `agents/`: the six helpers.
 - `INSTALL-WITH-CLAUDE.md`: install and update steps written for Claude to follow.
+- `OUTSIDE-REVIEWERS.md`: the guide to the outside reviewers.
 - `install-check.sh`: the read-only check the easy install runs.
-- `MANIFEST.sha256`: a checksum for every other file. It shows that a download is complete and unchanged since it was made, not who made it: download only from this repository's page. `versions/1.sha256`, `versions/2.sha256` and `versions/3.sha256`: the checksums of the installed files of versions 1, 2 and 3, so an update can tell an unchanged old file from one you changed.
+- `MANIFEST.sha256`: a checksum for every other file. It shows that a download is complete and unchanged since it was made, not who made it: download only from this repository's page. `versions/1.sha256` to `versions/5.sha256`: the checksums of the installed files of versions 1 to 5, so an update can tell an unchanged old file from one you changed.
 - `diagrams/`: four pictures of how the commands work, for reference (not installed; see its `README.md`).
 - `CHANGELOG.md`, `VERSION`, `LICENSE`, and `.gitattributes` (keeps line endings unchanged in a clone) and `.gitignore`.

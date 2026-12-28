@@ -1,7 +1,7 @@
 ---
 name: o
 description: Orchestrator. The chat does the task itself and adds a helper only when one is needed - a cheaper model for bulk reading or a large routine change, a stronger model for the hardest part, one blind review when the result will be relied on - with Opus, Fable and a review for risky work. Runs only when the user types /o.
-argument-hint: <task>
+argument-hint: "[reviewers: c Codex, g Gemini, x Grok] <task>"
 disable-model-invocation: true
 allowed-tools: Bash(python3 "${CLAUDE_SKILL_DIR}/../h/check.py":*)
 ---
@@ -13,6 +13,8 @@ The task:
 $ARGUMENTS
 
 If the task is exactly `on` or `off`, it is the sticky switch, as /o-on and /o-off are: the mode hook switched it when this message was sent, and its note in this message gives the result. Answer in one line with that result, and stop. If no such note is here, the sticky modes are not set up (they need the mode hook in settings.json, which the install sets up on request): say so in one line, and stop.
+
+**Reviewer letters.** Only when the user typed /o in this message, with a word right after it that consists only of the letters `c`, `g` and `x`, each at most once, capitals too (`/o x <task>`, `/o cgx <task>`, or `/o cx` as the message's last words): that word isn't part of the task, it names outside reviewers for it (c Codex, g Gemini, x Grok). Read `reviewers.md` in this skill's folder and do step 1 of its part "Letters with /o and /op" before anything else. In every other case there are no letters and no outside AI is called for them: a plain message under sticky /o (a reply such as `c`, or `x axis is wrong`), and any other command that reads these rules. If such a word stands right after one of those (`/o1 cx`), say in one line that letters work only right after /o and /op, and go on without them.
 
 Hand-over check: !`python3 "${CLAUDE_SKILL_DIR}/../h/check.py" "${CLAUDE_SESSION_ID}"`
 
@@ -70,5 +72,5 @@ Answer in plain words. End with one routing line: the size, your model, and ever
 ## Never
 
 - Helpers never use sudo or admin rights, install or download, start services, edit a shared task list or work log the brief doesn't ask for, search shared or synced folders recursively, change files the brief marks as originals or evidence, send or publish, start other agents, or do by another route what a tool refused.
-- Don't run another AI agent's command-line tool; hand work to another agent only through the profile's hand-off route, if it names one.
+- Don't run another AI agent's command-line tool except for an outside review the user asked for, as `reviewers.md` says (the reviewer letters of /o and /op; /vc, /vg and /vx); hand work to another agent only through the profile's hand-off route, if it names one.
 - No orchestration unless the user typed /o or one of its modes, or sticky /o is on for this chat (/o-on; the mode hook's note says so); no extra conversations, sessions, workflows or agent teams.

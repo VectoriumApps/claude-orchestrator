@@ -1,5 +1,19 @@
 # Changelog
 
+## Version 6 (2026-12-28)
+
+To update from any older version, follow `INSTALL-WITH-CLAUDE.md`: it backs up what it replaces and keeps your `profile.md` and your other files. Nothing changes in how `/o` and `/op` work until you use the new letters.
+
+- **New: outside reviewers.** An AI from another company can review a result before you rely on it: Codex (OpenAI), Gemini (Google) or Grok (xAI), on your own account there. Optional, Linux only, and each AI is off until you have said yes to it once. `OUTSIDE-REVIEWERS.md` is the guide: set-up, what is sent to whom, what it costs, how to switch it off.
+  - **Letters:** `/o cx <task>` runs `/o` as always, and Codex and Grok each review the result too (**c** Codex, **g** Gemini, **x** Grok, in any order). `/op` takes them as well. They count only right after a typed `/o` or `/op`, for that one task; a sticky mode never calls an outside AI, and a hand-over leaves them out of the new chat's name and prompt.
+  - **`/vc`, `/vg` and `/vx`:** one quick review by Codex, Gemini or Grok, of a file, a folder or the chat's last result.
+  - Every outside review is blind and read-only, and a failed one is never repeated by itself. Claude checks each finding before it reports or fixes anything.
+- **New: `skills/o/outside.py`** and its parts (`outside_box.py`, `outside_check.py`, `outside_patterns.json`, `outside_codex.py`, `outside_gemini.py`, `outside_grok.py`), with their rules in `skills/o/reviewers.md`. It is the only script here that sends your material to anyone else: the files under review and a brief (what you asked for, in your words; with `/op` its fact sheet too), to the one AI you asked for. Before that it looks for keys, tokens, passwords and personal data and refuses if it finds any (a net, not a guarantee), it runs the AI's program in a sandbox without your other files, and it hides anything like a key in the report. It needs Python 3.11 or newer, `bubblewrap` and `libseccomp`. It keeps its settings and a log without your text in the `outside-reviews` folder of your Claude folder.
+- **`/op`:** when you name outside reviewers, its fact sheet goes to them too, within what may go out.
+- **README:** the uninstall command for Windows left out `/e`'s folder; it now removes every folder.
+- **Install and update:** 43 package files in twenty-one skill folders (32 in eighteen in version 5); `versions/5.sha256` holds version 5's checksums, so the check sorts an unchanged version 5 file as OLDER. The install copies the outside reviewers' files but switches none on.
+- **Unchanged:** `/o1`, `/a`, `/s`, `/e`, `/i`, the sticky modes, `capacity.sh` and the six helpers; the hand-overs too, but for the reviewer letters, which they leave out of a chat's name (`skills/h/check.py`, `skills/h/handover.md`).
+
 ## Version 5 (2026-12-23)
 
 To update from any older version, follow `INSTALL-WITH-CLAUDE.md`: it backs up what it replaces and keeps your `profile.md` and your other files. If you set up the sticky modes in version 4, their hook stays as it is.
