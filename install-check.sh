@@ -7,8 +7,8 @@
 #
 # It checks the package against MANIFEST.sha256, then sorts each of the 43 package files by what the Claude folder
 # holds at the same path: LINK (a symbolic link, or not a plain file), NEW (nothing there), and for a file that is
-# there, the first that fits of UP-TO-DATE (the same as the package file), OLDER (the same as version 1, 2, 3, 4, 5 or 6,
-# by versions/1.sha256 to versions/6.sha256, or any of these with only its line endings changed) and
+# there, the first that fits of UP-TO-DATE (the same as the package file), OLDER (the same as version 1, 2, 3, 4, 5, 6 or
+# 7, by versions/1.sha256 to versions/7.sha256, or any of these with only its line endings changed) and
 # CHANGED (anything else). It also lists profile.md, the other files in the twenty-one skill folders (an install keeps
 # them), and commands in the Claude folder's commands/ that have the same names as these skills (CLASH).
 # Exit 0: the check is complete; differences are normal and listed. Exit 1: stop; the reason is printed.
@@ -28,6 +28,7 @@ esac
 [ -d "$C" ] || stop "the Claude folder $C does not exist: Claude Code makes it when it first runs, so check the path"
 [ -f "$P/MANIFEST.sha256" ] && [ -f "$P/versions/1.sha256" ] && [ -f "$P/versions/2.sha256" ] && [ -f "$P/versions/3.sha256" ] \
     && [ -f "$P/versions/4.sha256" ] && [ -f "$P/versions/5.sha256" ] && [ -f "$P/versions/6.sha256" ] \
+    && [ -f "$P/versions/7.sha256" ] \
     || stop "$P is not the package folder"
 if command -v sha256sum >/dev/null 2>&1; then SUM="sha256sum"
 elif command -v shasum >/dev/null 2>&1; then SUM="shasum -a 256"
@@ -42,11 +43,11 @@ while read -r h f; do
     if [ ! -f "$P/$f" ] || [ "$(hash "$P/$f")" != "$h" ]; then say "BAD $f"; bad=$((bad + 1)); fi
 done < "$P/MANIFEST.sha256"
 [ "$bad" -eq 0 ] || stop "$bad package file(s) missing or different from MANIFEST.sha256: the download is incomplete or was changed"
-[ "$(cat "$P/VERSION" 2>/dev/null)" = "7" ] || stop "VERSION does not hold 7"
+[ "$(cat "$P/VERSION" 2>/dev/null)" = "8" ] || stop "VERSION does not hold 8"
 pkg=$(awk '{print $2}' "$P/MANIFEST.sha256" | grep -E '^(skills|agents)/')
 total=$(printf '%s\n' "$pkg" | grep -c .)
 [ "$total" -eq 43 ] || stop "expected 43 package files, found $total"
-say "package: OK, version 7, 43 package files"
+say "package: OK, version 8, 43 package files"
 
 # 2. the Claude folder
 say "Claude folder: $C"
@@ -64,6 +65,7 @@ for f in $pkg; do
     v4=$(awk -v f="$f" '$2 == f {print $1}' "$P/versions/4.sha256")
     v5=$(awk -v f="$f" '$2 == f {print $1}' "$P/versions/5.sha256")
     v6=$(awk -v f="$f" '$2 == f {print $1}' "$P/versions/6.sha256")
+    v7=$(awk -v f="$f" '$2 == f {print $1}' "$P/versions/7.sha256")
     if { [ -L "$t" ] && { [ "$LINKS_OK" -eq 0 ] || [ ! -f "$t" ]; }; } || { [ -e "$t" ] && [ ! -f "$t" ]; }; then
         say "LINK $f (a symbolic link, or not a plain file)"; link=$((link + 1)); continue
     fi
@@ -74,6 +76,8 @@ for f in $pkg; do
         ht=$(hash "$t"); hp=$(hash "$P/$f")
         if [ "$ht" = "$hp" ]; then
             say "UP-TO-DATE $f"; up=$((up + 1))
+        elif [ -n "$v7" ] && [ "$ht" = "$v7" ]; then
+            say "OLDER $f (version 7, unchanged)"; old=$((old + 1))
         elif [ -n "$v6" ] && [ "$ht" = "$v6" ]; then
             say "OLDER $f (version 6, unchanged)"; old=$((old + 1))
         elif [ -n "$v5" ] && [ "$ht" = "$v5" ]; then
@@ -88,7 +92,7 @@ for f in $pkg; do
             say "OLDER $f (version 1, unchanged)"; old=$((old + 1))
         else
             hl=$(hash_lf "$t")
-            if [ "$hl" = "$hp" ] || { [ -n "$v6" ] && [ "$hl" = "$v6" ]; } || { [ -n "$v5" ] && [ "$hl" = "$v5" ]; } || { [ -n "$v4" ] && [ "$hl" = "$v4" ]; } || { [ -n "$v3" ] && [ "$hl" = "$v3" ]; } || { [ -n "$v2" ] && [ "$hl" = "$v2" ]; } \
+            if [ "$hl" = "$hp" ] || { [ -n "$v7" ] && [ "$hl" = "$v7" ]; } || { [ -n "$v6" ] && [ "$hl" = "$v6" ]; } || { [ -n "$v5" ] && [ "$hl" = "$v5" ]; } || { [ -n "$v4" ] && [ "$hl" = "$v4" ]; } || { [ -n "$v3" ] && [ "$hl" = "$v3" ]; } || { [ -n "$v2" ] && [ "$hl" = "$v2" ]; } \
                 || { [ -n "$v1" ] && [ "$hl" = "$v1" ]; }; then
                 say "OLDER $f (only its line endings differ)"; old=$((old + 1))
             else

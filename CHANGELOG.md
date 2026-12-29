@@ -1,5 +1,18 @@
 # Changelog
 
+## Version 8 (2026-12-29)
+
+To update from any older version, follow `INSTALL-WITH-CLAUDE.md`: it backs up what it replaces and keeps your `profile.md` and your other files.
+
+- **Changed: which model reviews.** Until now `/o` took the reviewer from the size of the task, and only work of size R got the other top model, so other risky work was reviewed by Sonnet. Now one rule, "Which model reviews" in `skills/o/SKILL.md`, decides it for each part by what a missed mistake would do:
+  - **Top review** (Fable for Opus work, Opus for Fable work, at `xhigh`): size R; parts where a mistake does lasting harm or goes unnoticed (sign-ins and keys, data sent out or deleted, payments, alarms); and parts that no test can prove right.
+  - **Normal review** (Sonnet for Opus or Fable work): everything else.
+  - **Only the part that needs it** gets the top review. The rule also says what happens when that model can't be used, and who looks again after a fix.
+- **Cost:** more reviews can run on Fable than before. To be asked first, copy the line about it from `skills/o/profile.example.md` into your own `profile.md`; without that, Claude doesn't ask.
+- **`/op`:** at size S the same rule picks the reviewer. On private data, its two reviews now run on two different models, so neither checks its own work. Otherwise its reviews stay as they were, and `/o1` is unchanged.
+- **Install and update:** still 43 package files in twenty-one skill folders, three of them changed; `versions/7.sha256` holds version 7's checksums, so the check sorts an unchanged version 7 file as OLDER.
+- **Unchanged:** every other command, the outside reviewers and the six helpers.
+
 ## Version 7 (2026-12-29)
 
 To update from any older version, follow `INSTALL-WITH-CLAUDE.md`: it backs up what it replaces and keeps your `profile.md` and your other files. Apart from one small fix (below), nothing changes in how the commands work until you switch the label on.

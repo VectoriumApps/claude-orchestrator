@@ -10,13 +10,13 @@
 
    > Install claude-orchestrator by following INSTALL-WITH-CLAUDE.md
 
-The same sentence updates an older version. Claude explains what it will do and asks before it changes anything. Version 7 was tested with Sonnet 5.6 on Linux, as a new install and as an update from version 6; use Sonnet or a stronger model.
+The same sentence updates an older version. Claude explains what it will do and asks before it changes anything. Version 7 was tested with Sonnet 5.6 on Linux, as a new install and as an update from version 6; that test was not repeated for version 8, which changes the texts of three package files, adds version 7 to the check script and adds one point to step 4. Use Sonnet or a stronger model.
 
 ---
 
 ## Instructions for Claude
 
-The user asked you to install or update claude-orchestrator version 7, a set of Claude Code skills and helper agents:
+The user asked you to install or update claude-orchestrator version 8, a set of Claude Code skills and helper agents:
 
 - nine main slash commands: `/a`, `/o`, `/op`, `/o1`, `/s`, the hand-overs `/h`, `/hf` and `/hx`, and the acceptance check `/i`;
 - four sticky switches, `/o-on`, `/o-off`, `/a-on` and `/a-off`, and `/e`, which leaves one message out of a sticky mode, run by the script `skills/o/mode.py` through an optional hook (step 10), which can also label the chat that carries the work after a hand-over (an option of its own there);
@@ -45,7 +45,7 @@ From the package folder, run `sh install-check.sh . "<the Claude folder's full p
 
 - **NEW:** no file there yet.
 - **UP-TO-DATE:** the same as the package file.
-- **OLDER:** version 1, 2, 3, 4, 5 or 6 of that file, unchanged (by `versions/1.sha256` to `versions/6.sha256`; the line says which), or a file that differs only in its line endings.
+- **OLDER:** version 1, 2, 3, 4, 5, 6 or 7 of that file, unchanged (by `versions/1.sha256` to `versions/7.sha256`; the line says which), or a file that differs only in its line endings.
 - **CHANGED:** anything else: the user changed it, or it belongs to something else with the same name.
 - **LINK:** a symbolic link, or not a plain file.
 
@@ -71,11 +71,12 @@ Tell the user the result in step 4. If `python3` itself printed `True`, step 8 i
 
 Tell the user, in a few short lines:
 - whether this is a new install, an update, or the rest of an unfinished install (the `result:` line), and of what (the nine main commands, the four sticky switches and `/e` with their script, the four steps, the six helpers, the three quick outside reviews);
-- the groups, with the file names in each, and for CHANGED the differences; for OLDER, that `CHANGELOG.md` lists what changed since their version (each OLDER line says version 1, 2, 3, 4, 5 or 6, or that only line endings differ), and that you can show the differences if they want;
+- the groups, with the file names in each, and for CHANGED the differences; for OLDER, that `CHANGELOG.md` lists what changed since their version (each OLDER line says version 1, 2, 3, 4, 5, 6 or 7, or that only line endings differ), and that you can show the differences if they want;
 - that `/o`, `/op`, `/o1`, `/a`, `/h`, `/hf`, `/hx` and `/i` run the small Python script `skills/h/check.py` as they start, which reads only the current chat's own log and keeps one small file per chat in the Claude folder's `h-state` folder; that `/hx` runs `skills/h/export.py` to write an export folder, and `/i` runs `skills/i/i.py` to make clean test copies in its own folder (`~/i-checks` unless `I_HOME` names another); and that none of these sends anything of the user's anywhere (`/i` may open a web page the user is building, to take its picture);
 - that since version 6 the package also holds the files of the outside reviewers (`/vc`, `/vg`, `/vx`, and letters such as `/o cx`): they can have Codex (OpenAI), Gemini (Google) or Grok (xAI) review a result, on the user's own account there. The install switches none of them on and sends nothing; each stays off until the user says yes to it in a chat, and `OUTSIDE-REVIEWERS.md` in the package explains it. They work on Linux only: on Windows or macOS, say so;
 - plainly, before asking: since version 4, `/o`, `/op`, `/o1`, `/a`, `/h`, `/hf`, `/hx` and `/i` run `python3` as they start, so without a working `python3` they may not start at all until Python is fixed or step 8's launcher is made (on an update from version 1, 2 or 3, that includes `/o`, `/op`, `/o1` and `/a`, which work today without Python); then the Python result of step 3, and what step 8 would offer if `python3` doesn't work;
 - that three helpers name Claude Opus 5.6 and Sonnet 5.6, for which Anthropic's documentation asks for Claude Code 2.1.354 or later (`claude --version` shows the terminal's version), and that on an Enterprise plan an admin must first allow these models; if the user can't use them yet, offer to keep their old `agents/cl-solve.md`, `cl-build.md` and `cl-check.md`, or suggest updating Claude Code first;
+- on an update from version 7 or older: that `/o` now has Fable review risky parts that Sonnet reviewed before, which can use more of their Fable limit, and that a line from `skills/o/profile.example.md`, copied into their own `profile.md`, makes Claude ask before each of these reviews;
 - that every file to be replaced is backed up first, into a new folder in the Claude folder's `backups/`;
 - that `profile.md` and the OTHER files are kept as they are, and that no `profile.md` is created;
 - that nothing is downloaded, and `settings.json` changes only if they choose to in step 9 or step 10, which you ask about after the copying. Say already now what each would add: step 9, a higher limit for helpers that work at the same time; step 10, the sticky modes, a hook that runs `skills/o/mode.py` each time they send a message and, only if they have no status line, one that shows `/o on` or `/a on`; and there, as a choice of its own, the label `, current` for the chat that carries on after a hand-over, with the old chat archived.

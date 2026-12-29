@@ -28,7 +28,7 @@ Read `../o/SKILL.md` (the /o rules) relative to this skill's folder, and the loc
 - **Models.** Only Opus and Fable do work or hold judgment. Sonnet and Haiku only collect facts (FIND) and check single facts. READ runs on `opus` or `fable` in sensitive places.
 - **Effort.** xhigh for every piece of work and every review; max when xhigh isn't enough. Medium is enough for a FIND that only lists or reads.
 - **Who does it.**
-  - S: do it yourself. Add one CHECK only when a wrong answer would be costly to undo, or you are unsure.
+  - S: do it yourself. Add one CHECK only when a wrong answer would be costly to undo, or you are unsure; /o's "Which model reviews" picks its model, and it runs at xhigh.
   - M: one attempt: yourself, or DEEP (Fable) when it's hard and you are on Opus, or SOLVE (Opus) for a standalone piece that would crowd your context.
   - L: keep the judgment yourself, or give it to DEEP when the task is hard and you are on Opus; compute the key figures yourself, with a script where one can do it, before you rely on any draft.
   - R: as in /o. The analysis of raw personal or confidential data goes to READ on the other top model at xhigh, and you judge it; you run at xhigh here too.
@@ -36,7 +36,7 @@ Read `../o/SKILL.md` (the /o rules) relative to this skill's folder, and the loc
 - **Reviews.** Two at every size above S, even after a double, each with its own job and both also doing a general sweep:
   - **Facts:** `sonnet`. Recompute every figure, open every source, check every citation and quote.
   - **Reasoning:** the other top model (`fable` when Opus did the judgment, `opus` when Fable did). Attack the assumptions, the edge cases, the missed requirements, and whether the conclusion follows from the evidence.
-  Freeze the version, launch them together, each blind to the other, and change nothing until both have returned. Merge their defect lists, check each one yourself, then do your own review. On raw personal or confidential data, both run as READ on the other top model, never on Sonnet.
+  Freeze the version, launch them together, each blind to the other, and change nothing until both have returned. Merge their defect lists, check each one yourself, then do your own review. On raw personal or confidential data, both run as READ, never on Sonnet: the facts on the top model that didn't do the analysis, the reasoning on the one that didn't make the judgment.
 - **A safety flag** stops its part, as the /o rules say (step 4): no further investigation, attempt or review of it.
 - **Agreement isn't evidence.** Check every claim the answer's conclusion rests on yourself, even when the attempt, the investigations and both reviews agree.
 - **No outside review without letters.** For outside reviews on top of this mode, the user types reviewer letters (`/op cx <task>`).

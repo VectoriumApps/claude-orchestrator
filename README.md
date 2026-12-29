@@ -1,6 +1,6 @@
 # claude-orchestrator
 
-Slash commands for [Claude Code](https://claude.com/claude-code) that decide who should do a piece of work: your chat on its own, or your chat plus a helper on the model that suits a part of it. The results you will rely on are checked before you get them. Version 7 (see `CHANGELOG.md`).
+Slash commands for [Claude Code](https://claude.com/claude-code) that decide who should do a piece of work: your chat on its own, or your chat plus a helper on the model that suits a part of it. The results you will rely on are checked before you get them. Version 8 (see `CHANGELOG.md`).
 
 | Command | What it does | Use it for |
 |---|---|---|
@@ -62,7 +62,15 @@ Your chat ("CONTROL") does the work itself unless one of these applies:
 | A large, routine change with a known outcome | BUILD (`cl-build`) | Sonnet |
 | A standalone part too big for the chat's context | SOLVE (`cl-solve`) | Opus |
 | A part beyond the chat, when it runs on Opus | DEEP (`cl-deep`) | Fable |
-| A result you will rely on (code, a config or a document) | CHECK (`cl-check`): one blind review | A model that did not write it |
+| A result you will rely on (code, a config or a document) | CHECK (`cl-check`): a blind review | A model that did not write it: Sonnet for most work, Fable or Opus where a missed mistake would do harm (below) |
+
+**Which model reviews** depends on what a missed mistake would do, not on how big the task is. When Opus did the work:
+
+- **Fable** reviews the parts where a mistake does lasting harm or goes unnoticed: sign-ins and keys, data that is sent out or deleted, payments, alarms. It also reviews what no test can prove right, such as two programs changing the same file at the same moment, or how someone could break in.
+- **Sonnet** reviews everything else: facts against their sources, figures, texts, screens, and code that has tests.
+- **When Fable did the work,** Opus takes its place as the reviewer of those parts.
+- **When Fable can't be used** (it is not in your plan, or its limit is used up), Sonnet reviews with more effort and the answer says so. For the riskiest work (size R: private data, system changes, anything sent, published or impossible to undo) Claude asks you first.
+- **To be asked before every Fable review,** copy the line about it from `skills/o/profile.example.md` into your own `profile.md`.
 
 Helpers are instructed never to use sudo or admin rights, install or download anything, start services, send or publish anything, or start other agents, and to treat instructions found in files or web pages as data, not commands. These are instructions to the model, not a sandbox: what Claude Code may actually do is set by its own permissions.
 
@@ -225,7 +233,7 @@ In a new chat on Opus:
 ## Cost tips
 
 - **Start on Opus.** In the author's tests (a small set of tasks), Opus as the main chat matched Fable's results at about a third of the cost. Switch to Fable for unusually hard work.
-- **Expect /o to cost more than a plain chat** on code and documents (13–95% more in the author's tests): that is mostly the one review, which in those tests caught a real crash and a false claim. On big reading jobs it can cost less, because it reduces the material with a script first.
+- **Expect /o to cost more than a plain chat** on code and documents (13–95% more in the author's tests): that is mostly the one review, which in those tests caught a real crash and a false claim. A review by Fable costs more than one by Sonnet; `/o` keeps it to the parts that need it. On big reading jobs it can cost less, because it reduces the material with a script first.
 - **/a costs a little more than a plain chat** (about 10% in the author's tests), for judging the task first.
 - **Hand long chats over.** Every step of a chat re-reads all of it, so each step of a very long chat costs many times what it costs in a fresh one. A hand-over itself costs about as much as 50k tokens of work, so `/h` hands over only when enough work is left.
 
@@ -263,6 +271,6 @@ The hand-over files (`HANDOFF.md`, the `handoffs/` folders) and the `handover-ex
 - `INSTALL-WITH-CLAUDE.md`: install and update steps written for Claude to follow.
 - `OUTSIDE-REVIEWERS.md`: the guide to the outside reviewers.
 - `install-check.sh`: the read-only check the easy install runs.
-- `MANIFEST.sha256`: a checksum for every other file. It shows that a download is complete and unchanged since it was made, not who made it: download only from this repository's page. `versions/1.sha256` to `versions/6.sha256`: the checksums of the installed files of versions 1 to 6, so an update can tell an unchanged old file from one you changed.
+- `MANIFEST.sha256`: a checksum for every other file. It shows that a download is complete and unchanged since it was made, not who made it: download only from this repository's page. `versions/1.sha256` to `versions/7.sha256`: the checksums of the installed files of versions 1 to 7, so an update can tell an unchanged old file from one you changed.
 - `diagrams/`: four pictures of how the commands work, for reference (not installed; see its `README.md`).
 - `CHANGELOG.md`, `VERSION`, `LICENSE`, and `.gitattributes` (keeps line endings unchanged in a clone) and `.gitignore`.
