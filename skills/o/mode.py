@@ -17,6 +17,7 @@ this /e"), the hook says to handle that message as an ordinary one; the mode sta
   mode.py get CHAT_ID               prints o, a or nothing
   mode.py set o|a CHAT_ID           turns sticky /o or /a on by hand (the other one goes off); prints the new state
   mode.py off o|a|any CHAT_ID       turns it off by hand (o or a: only that one); prints the new state
+  mode.py label [on|off]            the label of the current chat (below), for all chats: switches it, or prints its state
 
 Who switches: the hook, which runs on every message the user sends. A message that starts with a switch command
 (/o-on, /o-off, /a-on, /a-off, "/o on", "/o off", "/a on", "/a off", lower case) switches, and the command's skill
@@ -29,13 +30,22 @@ the new chat works even where the client didn't run /o-on as a skill; a chat's f
 user's (a helper's report, a system note: they come wrapped in a tag such as <task-notification>) get no note and
 never switch anything.
 
+The label, off until the user switches it on ("mode.py label on"): when a chat's first message is a hand-over prompt, the
+hook titles that chat with its name and ", current" ("Website 5, current"), and its note has the new chat take the label
+off the chat that handed over and archive it, found by the app id in HANDOFF.md's line "Handed over by" and never by its
+name. Only the Claude desktop app has the tools for that; anywhere else the hook gives the chat its plain name, because
+nothing there could take the label off again, and leaves a name the user gave the chat as it is.
+
 What else it reads and runs: the names of the folders in the skills folder (which commands exist), the start of the
 chat's transcript (whether a message is the chat's first) and its end (the cold-resume note below); and under a
 sticky mode, on each message it hands to /o or /a, the hand-over check h/check.py, which reads the chat's transcript
-and writes its own small file in the Claude folder's h-state folder.
+and writes its own small file in the Claude folder's h-state folder. With the label on, it reads the chat's name from its
+first message with that script's own rule, whether the chat already holds a reply (from its transcript), and the
+variable CLAUDE_CODE_ENTRYPOINT (is this the desktop app).
 
 State: one small file per chat, mode-state/<chat id>.json in the Claude folder ($CLAUDE_CONFIG_DIR if it is set,
-otherwise ~/.claude), holding only the mode and when it was set. MODE_STATE_DIR names another folder (tests). Under a
+otherwise ~/.claude), holding only the mode and when it was set; and, while the label is on, an empty file there named
+label-on. MODE_STATE_DIR names another folder (tests). Under a
 sticky mode the note also carries the hand-over check's line (h/check.py in the skills folder; H_CHECK names another
 script, for tests), so the chat still saves its hand-over file when it grows large. The hook and the status line
 never fail loudly: any error prints nothing, exit 0. Nothing is sent anywhere.
@@ -47,6 +57,9 @@ plain line saying so and that a new chat is cheaper for new work; an answer to t
 continuation gets no such line; a switch or a hand-over command (/h, /hf, /hx) gets no note at all. It never blocks.
 MODE_COLD_TOKENS and MODE_COLD_MIN change the two limits.
 """
+import contextlib
+import importlib.util
+import io
 import json
 import os
 import re
@@ -78,6 +91,16 @@ SYSTEM_TAGS = {"task-notification", "system-reminder", "agent-message", "cross-s
                "user-prompt-submit-hook", "wake", "event"}
 SYSTEM_SUFFIXES = ("-notification", "-event", "-message", "-reminder", "-payload")
 PASTE_LINE = re.compile(r"</?pasted_content\b[^>]*>")
+# the hand-over prompt of h/handover.md: a name, then "Read <absolute path>HANDOFF.md and continue", on the next line or the same
+# one; the path starts with "/", a Windows drive ("C:\", "C:/") or a network share ("\\server")
+# a hand-over's first message; every run of blanks is bounded, so a long message can't slow the hook down
+HANDOVER_READ = re.compile(r"\A(?:/\S{1,40}\s{1,40})?[^\n]{1,60}?\s{1,40}Read\s{1,9}[\"'`]?(?:/|[A-Za-z]:[\\/]|\\\\)"
+                           r"[^\n]{0,1000}?HANDOFF\.md[\"'`]? and continue\b")
+# a chat that another one opened (/hf in the desktop app): the app puts background text before the prompt, a note after it
+BRIEF = re.compile(r"\ABackground \(from the session that started this one\):\n.*?\n\nTask:\n(.*?)"
+                   r"(?:\n\nShared notes folder for this group of sessions\b.*)?\Z", re.S)
+IDE_TAGS = re.compile(r"\A(?:\s*<(ide_[a-z_]+)>.*?</\1>)+\s*", re.S)   # an IDE puts the open file or the selection before the message
+LABEL = ", current"                                                  # in the app's title only; h/check.py keeps it out of the name
 
 
 def env_num(name, default):
@@ -137,6 +160,29 @@ def put(sid, mode):
 def describe(sid):
     m = get(sid)
     return f"sticky {MODES[m]} on" if m else "no sticky mode"
+
+
+def label_file():
+    return os.path.join(STATE, "label-on")                           # no chat id: it can't meet a chat's own file
+
+
+def label_on():
+    return os.path.isfile(label_file())
+
+
+def set_label(on):
+    if on:
+        os.makedirs(STATE, mode=0o700, exist_ok=True)
+        with open(label_file(), "w", encoding="utf-8"):
+            pass
+    else:
+        with contextlib.suppress(FileNotFoundError):
+            os.remove(label_file())
+
+
+def desktop_app():
+    """True in a chat of the Claude desktop app, the only place with tools that rename and archive another chat."""
+    return os.environ.get("CLAUDE_CODE_ENTRYPOINT", "").startswith("claude-desktop")
 
 
 def switch(sid, mode, on):
@@ -265,6 +311,64 @@ def first_message(data, prompt):
             if not isinstance(c, str) or norm(c) != want:
                 return False
     return True
+
+
+def answered(data):
+    """True when the chat already holds a reply: the same prompt sent again must not undo a rename made since."""
+    tp = data.get("transcript_path")
+    if not isinstance(tp, str) or not os.path.isfile(tp):
+        return False
+    with open(tp, encoding="utf-8", errors="replace") as f:
+        return any(re.search(r'"type": ?"assistant"', line) for line in f)
+
+
+def chat_title(data):
+    """The chat's name when the label is on and this message is the chat's first and a hand-over prompt, else None (read
+    by h/check.py's chat_name, so the title and the next hand-over agree on the name)."""
+    prompt = data.get("prompt")
+    if not label_on() or not valid(data.get("session_id")) or not isinstance(prompt, str) or not_users(prompt):
+        return None
+    text = BRIEF.sub(r"\1", IDE_TAGS.sub("", user_text(prompt))).strip()
+    if text.startswith("<command-"):                       # the prompt's /o or /o-on already taken apart by the client
+        text = f"/{first_command(text)} {switch_task(text)}"
+    if not HANDOVER_READ.match(text) or not first_message(data, prompt) or answered(data):
+        return None
+    if not desktop_app() and data.get("session_title"):    # a name the user gave the chat (claude --name) stays
+        return None
+    sys.dont_write_bytecode = True
+    spec = importlib.util.spec_from_file_location("h_check", H_CHECK)
+    check = importlib.util.module_from_spec(spec)
+    with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):   # its prints stay out of the answer
+        spec.loader.exec_module(check)
+        return check.chat_name(text)[0]
+
+
+def title_note(name):
+    q, full = (json.dumps(x, ensure_ascii=False) for x in (name, name + LABEL))
+    return (f"Chat title (mode hook; the user switched this on): this is the first message of a hand-over, and this chat's "
+            f"name is {q}. Before other work, give the chat exactly the title {full} (the ending marks the chat that carries "
+            "the work now; it is not part of the name), because the app may otherwise show its own wording: call "
+            "mcp__ccd_session_mgmt__set_session_title with session_id \"self\" and that title (load it with ToolSearch first "
+            "if it is only listed). Then, once you have read HANDOFF.md, close the chat that handed over. The file's line "
+            f"\"Handed over by\" gives that chat's app id (local_...). Only if that line says the hand-over goes to {q}, do "
+            "this, with that id as session_id in (2), (3) and (6): (1) mcp__ccd_session_mgmt__get_session for \"self\": if its "
+            "sessionId is that same id, the user cleared the old chat and goes on in it, so stop here, nothing is left to close; (2) "
+            "get_session for that id: stop here if no such chat is found or it is archived already; (3) if its title ends with "
+            f"{json.dumps(LABEL)}, set_session_title with the same title without that ending; (4) if it started this chat (the "
+            "parentSessionId from (1) is that id, and detached isn't true), call mcp__ccd_session_mgmt__detach_session with "
+            "\"self\", so this chat is never archived along with it; if that is refused, leave the old chat open, tell the user why "
+            "in one short line and stop here; (5) see whether it may be archived, because archiving takes a chat's finished side "
+            "chats along and can delete files in a git worktree for good: leave it open, tell the user why in one short line and "
+            "stop here if the \"Handed over by\" line says to leave it open, if get_session shows that it runs in a git worktree "
+            "(worktree fields, or a cwd in a folder named worktrees), or if mcp__ccd_session_mgmt__list_sessions with limit 20 is "
+            "refused or shows a chat that it started (startedBy or nestedUnder is that id); (6) get_session again, then "
+            "mcp__ccd_session_mgmt__archive_session with the text of its `label` field as `session`. If the app says in (6) that "
+            "the chat still has live work or is open on screen, try (6) again right before your answer, and once more before "
+            "your next one. If permission for any of these steps is refused, by the user or by a permission check, that is "
+            "final: don't try it again or do it another way, leave that chat as it is, and tell the user in one short line that "
+            "they can archive it themselves. If the line is missing or names another next chat, rename and archive nothing, and "
+            "don't search for the chat. Never rename or archive any other chat. Don't mention any of this in the reply, unless a "
+            "tool is missing or a step stayed undone: then say so in one short line and carry on.")
 
 
 def handover_line(sid):
@@ -405,11 +509,29 @@ def hook(raw):
     return out
 
 
+def answer(raw):
+    """What the hook prints: its note as plain text or, for a hand-over's first message with the label on, JSON that also
+    holds the chat's title."""
+    out = hook(raw)
+    try:
+        name = chat_title(json.loads(raw or "{}"))
+    except BaseException:                                  # a title must never cost the note, whatever the name reader does
+        name = None
+    if not name:
+        return out
+    app = desktop_app()
+    extra = "\n".join(x for x in (out, title_note(name) if app else "") if x)
+    h = {"hookEventName": "UserPromptSubmit", "sessionTitle": name + LABEL if app else name}
+    if extra:
+        h["additionalContext"] = extra
+    return json.dumps({"hookSpecificOutput": h})
+
+
 def sticky(data):
     sid, prompt = data.get("session_id"), data.get("prompt")
     if not valid(sid) or not isinstance(prompt, str) or not_users(prompt):
         return ""
-    text = user_text(prompt)
+    text = BRIEF.sub(r"\1", user_text(prompt)).strip()       # in a chat that /hf opened, the prompt starts after the app's text
     if not text:
         return ""
     lead_sw = leading_switch(text)
@@ -475,7 +597,7 @@ def main(argv):
     utf8()
     if argv[:1] == ["hook"]:
         try:
-            out = hook(sys.stdin.read())
+            out = answer(sys.stdin.read())
             if out:
                 print(out)
         except Exception:
@@ -502,6 +624,12 @@ def main(argv):
         m = get(argv[1])
         if m:
             print(m)
+        return 0
+    if argv[:1] == ["label"] and argv[1:] in ([], ["on"], ["off"]):
+        if argv[1:]:
+            set_label(argv[1] == "on")
+        print(f'label "{LABEL}" ' + ("on: a hand-over\'s new chat gets it, and the old chat is archived (desktop app; needs the sticky-mode hook)" if label_on()
+                                    else "off"))
         return 0
     print(__doc__.strip().split("\n\n")[3], file=sys.stderr)
     return 2

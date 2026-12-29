@@ -1,5 +1,18 @@
 # Changelog
 
+## Version 7 (2026-12-29)
+
+To update from any older version, follow `INSTALL-WITH-CLAUDE.md`: it backs up what it replaces and keeps your `profile.md` and your other files. Apart from one small fix (below), nothing changes in how the commands work until you switch the label on.
+
+- **New: a label for the chat that carries the work now** (optional, off until you switch it on). After a hand-over with `/h` or `/hf`, the new chat is titled with its name and `, current` ("Website 5, current"); the chat that handed over loses the label and is archived. An archived chat can be opened again.
+  - **Switch it** with `skills/o/mode.py label on` or `label off`; the easy install asks. It needs the sticky-mode hook.
+  - **Only the right chat:** the old chat writes its own app id into `HANDOFF.md`, and only that chat is renamed and archived, never one with a similar name. It stays open if it runs in a git worktree or has side chats of its own, because the app would archive those too. If you or a permission check refuses the archiving, Claude doesn't try again.
+  - **The desktop app does it all;** in a terminal the new chat only gets its plain name. Tested on Linux, not yet on Windows and macOS.
+- **Changed for it:** `skills/o/mode.py` (the switch and the title), `skills/h/check.py` (says when the label is on, and then leaves it out of a chat's name) and `skills/h/handover.md` (the line for the new chat).
+- **Fixed: chats that `/hf` opens by itself** in the desktop app. The app puts background text before the prompt there, so the mode command at its start (`/o-on`, `/o`, `/op` or `/o1`) did nothing, and the hand-over check didn't know the chat's name. With the sticky-mode hook the mode now works, and the check finds the name.
+- **Install and update:** still 43 package files in twenty-one skill folders; `versions/6.sha256` holds version 6's checksums, so the check sorts an unchanged version 6 file as OLDER.
+- **Unchanged:** every other command, the outside reviewers and the six helpers.
+
 ## Version 6 (2026-12-28)
 
 To update from any older version, follow `INSTALL-WITH-CLAUDE.md`: it backs up what it replaces and keeps your `profile.md` and your other files. Nothing changes in how `/o` and `/op` work until you use the new letters.

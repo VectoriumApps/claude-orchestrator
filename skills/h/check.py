@@ -15,8 +15,8 @@ that first message began with (/o, /op, /o1 or /a; a sticky switch there, such a
 copy-paste prompt that starts the next chat. A command at the end of a message never ran, so it doesn't count.
 
 It reads numbers and times from the chat's own saved log (token counts per reply, timestamps, summarizing
-marks) and, for the name, only the first message the user typed; it writes a small state file so the next check reads only
-what is new. Nothing leaves the machine.
+marks) and, for the name, only the first message the user typed; it looks whether the label of the
+current chat is on (mode-state/label-on), and writes a small state file so the next check reads only what is new. Nothing leaves the machine.
 
 Settings (environment, all optional): H_DUE_TOKENS (300000), H_OLD_TOKENS (120000) with H_OLD_DAYS (2),
 H_RESAVE_TOKENS (80000), H_RESAVE_HOURS (20), H_STATE_DIR, H_LOG (a log file to read instead of looking it up).
@@ -160,8 +160,14 @@ def first_text(path, limit=3000):
     return None
 
 
+# a chat that /hf opened itself: the app puts background text before the prompt and a note on a shared folder after it
+BRIEF = re.compile(r"\ABackground \(from the session that started this one\):\n.*?\n\nTask:\n(.*?)"
+                   r"(?:\n\nShared notes folder for this group of sessions\b.*)?\Z", re.S)
+
+
 def chat_name(first):
     """(name, next name, mode command) from the first message; name is None when its first line isn't a name."""
+    first = BRIEF.sub(r"\1", (first or "").strip())
     lines = [l.strip() for l in (first or "").splitlines() if l.strip()]
     mode = None
     # only the first line's first word: Claude Code runs a command only at the very start of a message
@@ -180,6 +186,8 @@ def chat_name(first):
     if m:
         head, more = m.group(1), True
     head = re.sub(r"\s+", " ", head).strip(" .:;,!-")
+    if label_on():                               # a label in the app's title ("Website 5, current"), no part of the name
+        head = re.sub(r"[\s.:;!-]*,\s*current$", "", head, flags=re.I)
     if not head or not more or len(head) > 40 or len(head.split()) > 5 or head.endswith("?") or head.startswith(("/", "@", "<")):
         return None, None, mode
     n = re.search(r"(\d+)$", head)
@@ -187,7 +195,21 @@ def chat_name(first):
     return head, nxt, mode
 
 
+def label_on():
+    """Did the user switch on the label of the current chat (mode.py label on)?"""
+    return os.path.isfile(os.path.join(os.environ.get("MODE_STATE_DIR") or os.path.join(CONFIG, "mode-state"), "label-on"))
+
+
+def label_line():
+    """With the label on, the hand-over rules have a part for it."""
+    return ' The label ", current" is on ("The label" in handover.md).' if label_on() else ""
+
+
 def name_line(log):
+    return chat_names(log) + label_line()
+
+
+def chat_names(log):
     try:
         first = first_text(log)
         name, nxt, mode = chat_name(first)
@@ -235,7 +257,7 @@ def main():
         return
     log = find_log(session)
     if "--name" in sys.argv:
-        print("HANDOVER CHECK: " + (name_line(log) if log and os.path.isfile(log) else "Chat name: unknown (no saved log yet)."))
+        print("HANDOVER CHECK: " + (name_line(log) if log and os.path.isfile(log) else "Chat name: unknown (no saved log yet)." + label_line()))
         return
     if not log or not os.path.isfile(log):
         print("HANDOVER CHECK: not needed (this chat has no saved log yet, so it is new).")
